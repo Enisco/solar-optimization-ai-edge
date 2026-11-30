@@ -5,14 +5,14 @@ Run:    python -m src.prepare_peoplesun
 
 Only the enterprise files are read. Survey costs (2021 prices) are deliberately not used.
 """
+
 import json
 
 import pandas as pd
 
 from src import config
 
-MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
-          "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
 
 def load_enterprises():
@@ -32,12 +32,13 @@ def summarise(ent, apps):
     code = config.PEOPLESUN["grocery_code"]
     grocery = ent[ent[f"q201__{code}"] == 1]
     in_fct = ent["state"] == config.PEOPLESUN["fct_state"]
-    grid_users = ent[ent["q301__1"] == 1]          # national grid among sources
-    gen_users = ent[ent["q301__5"] == 1]           # electric generator among sources
+    grid_users = ent[ent["q301__1"] == 1]  # national grid among sources
+    gen_users = ent[ent["q301__5"] == 1]  # electric generator among sources
 
     # Share of grid users naming each month as one of the worst (q307_2).
-    worst = {MONTHS[m - 1]: round(float(grid_users[f"q307_2__{m}"].mean()), 3)
-             for m in range(1, 13)}
+    worst = {
+        MONTHS[m - 1]: round(float(grid_users[f"q307_2__{m}"].mean()), 3) for m in range(1, 13)
+    }
 
     grocery_apps = apps.merge(grocery[["entid"]], on="entid")
     owners = grocery_apps[grocery_apps["q402_1"] > 0]

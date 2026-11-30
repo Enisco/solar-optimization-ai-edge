@@ -11,6 +11,7 @@ Time convention: every row is labelled with the START of its hour, in local time
 (Africa/Lagos, UTC+1). NASA POWER values are hour averages, so the sun position is
 computed at the middle of the hour.
 """
+
 import json
 
 import pandas as pd
@@ -58,10 +59,15 @@ def to_frame(data):
     df = pd.DataFrame(p)
     df.index = pd.to_datetime(df.index, format="%Y%m%d%H", utc=True)
     df = df.replace(config.NASA_POWER["fill_value"], float("nan"))
-    return df.rename(columns={
-        "ALLSKY_SFC_SW_DWN": "ghi", "ALLSKY_SFC_SW_DNI": "dni", "ALLSKY_SFC_SW_DIFF": "dhi",
-        "T2M": "temp_air", "WS10M": "wind_speed",
-    })
+    return df.rename(
+        columns={
+            "ALLSKY_SFC_SW_DWN": "ghi",
+            "ALLSKY_SFC_SW_DNI": "dni",
+            "ALLSKY_SFC_SW_DIFF": "dhi",
+            "T2M": "temp_air",
+            "WS10M": "wind_speed",
+        }
+    )
 
 
 def load_weather(site_key, years=None):
@@ -71,8 +77,9 @@ def load_weather(site_key, years=None):
     df = pd.concat(frames)
     df = df[~df.index.duplicated(keep="first")].sort_index()
     df.index = df.index.tz_convert(config.TIMEZONE)
-    local = pd.date_range(f"{years[0]}-01-01", f"{years[-1]}-12-31 23:00",
-                          freq="h", tz=config.TIMEZONE)
+    local = pd.date_range(
+        f"{years[0]}-01-01", f"{years[-1]}-12-31 23:00", freq="h", tz=config.TIMEZONE
+    )
     df = df.reindex(local)
     n_missing = int(df.isna().any(axis=1).sum())
     if n_missing:
@@ -92,15 +99,21 @@ def _ac_power_kw(index, ghi, dni, dhi, temp_air, wind_speed, site_key, kwp):
     mid = index + HALF_HOUR
     sun = _location(site_key).get_solarposition(mid)
     poa = pvlib.irradiance.get_total_irradiance(
-        surface_tilt=config.PV["tilt_deg"], surface_azimuth=config.PV["azimuth_deg"],
-        solar_zenith=sun["apparent_zenith"].values, solar_azimuth=sun["azimuth"].values,
-        dni=dni, ghi=ghi, dhi=dhi,
+        surface_tilt=config.PV["tilt_deg"],
+        surface_azimuth=config.PV["azimuth_deg"],
+        solar_zenith=sun["apparent_zenith"].values,
+        solar_azimuth=sun["azimuth"].values,
+        dni=dni,
+        ghi=ghi,
+        dhi=dhi,
         dni_extra=pvlib.irradiance.get_extra_radiation(mid).values,
-        model="haydavies", albedo=config.PV["albedo"],
+        model="haydavies",
+        albedo=config.PV["albedo"],
     )
     poa_global = pd.Series(poa["poa_global"], index=index).fillna(0).clip(lower=0)
-    temp_cell = pvlib.temperature.faiman(poa_global, temp_air, wind_speed,
-                                         u0=config.PV["faiman_u0"], u1=config.PV["faiman_u1"])
+    temp_cell = pvlib.temperature.faiman(
+        poa_global, temp_air, wind_speed, u0=config.PV["faiman_u0"], u1=config.PV["faiman_u1"]
+    )
     pdc0 = kwp * 1000.0
     pdc = pvlib.pvsystem.pvwatts_dc(poa_global, temp_cell, pdc0, config.PV["gamma_pdc_per_c"])
     pdc = pdc * (1 - config.PV["system_losses_pct"] / 100)
@@ -111,8 +124,16 @@ def _ac_power_kw(index, ghi, dni, dhi, temp_air, wind_speed, site_key, kwp):
 def pv_output_kw(weather, site_key, kwp=None):
     """Actual PV AC output (kW, hour average) for the weather in `weather`."""
     kwp = config.PV["kwp"] if kwp is None else kwp
-    return _ac_power_kw(weather.index, weather["ghi"], weather["dni"], weather["dhi"],
-                        weather["temp_air"], weather["wind_speed"], site_key, kwp)
+    return _ac_power_kw(
+        weather.index,
+        weather["ghi"],
+        weather["dni"],
+        weather["dhi"],
+        weather["temp_air"],
+        weather["wind_speed"],
+        site_key,
+        kwp,
+    )
 
 
 def clearsky_pv_kw(index, site_key, temp_air, wind_speed, kwp=None):
@@ -120,8 +141,7 @@ def clearsky_pv_kw(index, site_key, temp_air, wind_speed, kwp=None):
     kwp = config.PV["kwp"] if kwp is None else kwp
     cs = _location(site_key).get_clearsky(index + HALF_HOUR)
     cs.index = index
-    return _ac_power_kw(index, cs["ghi"], cs["dni"], cs["dhi"], temp_air, wind_speed,
-                        site_key, kwp)
+    return _ac_power_kw(index, cs["ghi"], cs["dni"], cs["dhi"], temp_air, wind_speed, site_key, kwp)
 
 
 def main():
@@ -129,9 +149,11 @@ def main():
         w = load_weather(site_key)
         pv = pv_output_kw(w, site_key, kwp=1.0)
         yearly = pv.groupby(pv.index.year).sum()
-        print(f"{site_key}: PV kWh/kWp per year: " +
-              ", ".join(f"{y} {v:.0f}" for y, v in yearly.items()) +
-              f" | mean temp {w['temp_air'].mean():.1f} C")
+        print(
+            f"{site_key}: PV kWh/kWp per year: "
+            + ", ".join(f"{y} {v:.0f}" for y, v in yearly.items())
+            + f" | mean temp {w['temp_air'].mean():.1f} C"
+        )
 
 
 if __name__ == "__main__":

@@ -11,6 +11,7 @@ not measured on real feeders.
 
 Run: python -m src.outages   (prints a summary per scenario)
 """
+
 import json
 
 import numpy as np
@@ -59,8 +60,7 @@ def calibrate(index, target_hours, mean_outage_h, evening_factor, amplitude=None
     return np.clip(base * shape, 0, 1), p_restore
 
 
-def simulate_grid(index, target_hours, mean_outage_h, seed,
-                  evening_factor=None, amplitude=None):
+def simulate_grid(index, target_hours, mean_outage_h, seed, evening_factor=None, amplitude=None):
     """Sample a grid on/off series (1 = on) for every hour of `index`."""
     evening_factor = config.OUTAGE["evening_factor"] if evening_factor is None else evening_factor
     p_fail, p_restore = calibrate(index, target_hours, mean_outage_h, evening_factor, amplitude)
@@ -88,8 +88,9 @@ def outage_stats(grid_on):
 
 
 def main():
-    index = pd.date_range(f"{config.YEARS[0]}-01-01", f"{config.YEARS[-1]}-12-31 23:00",
-                          freq="h", tz=config.TIMEZONE)
+    index = pd.date_range(
+        f"{config.YEARS[0]}-01-01", f"{config.YEARS[-1]}-12-31 23:00", freq="h", tz=config.TIMEZONE
+    )
     for i, (name, sc) in enumerate(config.SCENARIOS.items()):
         g = simulate_grid(index, sc["target_hours"], sc["mean_outage_h"], config.SEED + 100 + i)
         s = outage_stats(g[g.index.year == config.TEST_YEAR])

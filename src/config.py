@@ -3,6 +3,7 @@
 Rule: no other module contains magic numbers. Each value has a source (URL or
 document) or is labelled ASSUMPTION. Values still being checked are labelled VERIFY.
 """
+
 from pathlib import Path
 
 # ---------------------------------------------------------------------------
@@ -16,20 +17,20 @@ PROCESSED_DIR = ROOT / "data" / "processed"
 RESULTS_DIR = ROOT / "results"
 FIGURES_DIR = RESULTS_DIR / "figures"
 
-SEED = 42                      # fixed seed for every random draw (brief, section 9)
-TIMEZONE = "Africa/Lagos"      # UTC+1, no daylight saving
+SEED = 42  # fixed seed for every random draw (brief, section 9)
+TIMEZONE = "Africa/Lagos"  # UTC+1, no daylight saving
 YEARS = list(range(2021, 2026))
-TRAIN_YEARS = [2021, 2022, 2023]   # model fitting while tuning
-VALIDATION_YEAR = 2024             # the only year used to choose settings
-TEST_YEAR = 2025                   # never used to choose anything
+TRAIN_YEARS = [2021, 2022, 2023]  # model fitting while tuning
+VALIDATION_YEAR = 2024  # the only year used to choose settings
+TEST_YEAR = 2025  # never used to choose anything
 FINAL_TRAIN_YEARS = [2021, 2022, 2023, 2024]  # refit on these before testing on 2025
 
 # ---------------------------------------------------------------------------
 # Sites (coordinates of the city centres)
 # ---------------------------------------------------------------------------
 SITES = {
-    "lagos": {"name": "Lagos (Ikeja)", "lat": 6.60, "lon": 3.35},   # Ikeja, Lagos State
-    "abuja": {"name": "Abuja (FCT)", "lat": 9.06, "lon": 7.49},     # Abuja city, FCT
+    "lagos": {"name": "Lagos (Ikeja)", "lat": 6.60, "lon": 3.35},  # Ikeja, Lagos State
+    "abuja": {"name": "Abuja (FCT)", "lat": 9.06, "lon": 7.49},  # Abuja city, FCT
 }
 
 # ---------------------------------------------------------------------------
@@ -40,8 +41,7 @@ SITES = {
 NASA_POWER = {
     "url": "https://power.larc.nasa.gov/api/temporal/hourly/point",
     "community": "RE",
-    "parameters": ["ALLSKY_SFC_SW_DWN", "ALLSKY_SFC_SW_DNI", "ALLSKY_SFC_SW_DIFF",
-                   "T2M", "WS10M"],
+    "parameters": ["ALLSKY_SFC_SW_DWN", "ALLSKY_SFC_SW_DNI", "ALLSKY_SFC_SW_DIFF", "T2M", "WS10M"],
     "fill_value": -999.0,
 }
 
@@ -52,8 +52,8 @@ PV = {
     # Reference size: 4 x 550 W. Brief section 5: typical small-shop kit.
     "kwp": 2.2,
     "kwp_sensitivity": [1.1, 2.2, 3.3],
-    "tilt_deg": 10.0,           # brief section 5; low tilt is usual near the equator
-    "azimuth_deg": 180.0,       # facing south
+    "tilt_deg": 10.0,  # brief section 5; low tilt is usual near the equator
+    "azimuth_deg": 180.0,  # facing south
     # Temperature coefficient of Pmax, 550 W mono PERC module. VERIFY datasheet.
     "gamma_pdc_per_c": -0.0035,
     # PVWatts default total system losses (soiling, wiring, mismatch, ...), 14.08 %.
@@ -65,7 +65,7 @@ PV = {
     # (u0 = 25.0, u1 = 6.84). Source: pvlib.temperature.faiman documentation.
     "faiman_u0": 25.0,
     "faiman_u1": 6.84,
-    "albedo": 0.20,             # ASSUMPTION: typical ground reflectance
+    "albedo": 0.20,  # ASSUMPTION: typical ground reflectance
 }
 
 # ---------------------------------------------------------------------------
@@ -74,7 +74,7 @@ PV = {
 # Facts used here are recomputed by src/prepare_peoplesun.py from the raw files.
 # ---------------------------------------------------------------------------
 PEOPLESUN = {
-    "grocery_code": 1,          # q201 option 1 = "Food: Groceries"
+    "grocery_code": 1,  # q201 option 1 = "Food: Groceries"
     "fct_state": "Federal Capital Territory",
 }
 
@@ -92,7 +92,7 @@ SHOP = {
     # ASSUMPTION: on Sundays it opens at 12:00 (after church/market hours).
     "sunday_open_hour": 12.0,
     # Day-to-day jitter of opening and closing times, hours (standard deviation).
-    "hours_jitter_sd": 0.5,     # ASSUMPTION
+    "hours_jitter_sd": 0.5,  # ASSUMPTION
 }
 
 # Refrigeration (critical load). PeopleSuN records fridge ownership (q403) but no
@@ -103,7 +103,7 @@ REFRIGERATION = {
         "chest_freezer": {"count": 2, "rated_kwh_day": 1.15, "setpoint_c": -18.0},
         "display_cooler": {"count": 1, "rated_kwh_day": 1.30, "setpoint_c": 4.0},
     },
-    "rated_ambient_c": 25.0,    # VERIFY: test ambient of the datasheet figure
+    "rated_ambient_c": 25.0,  # VERIFY: test ambient of the datasheet figure
     # Real use (door openings, warm stock, poor ventilation) raises energy above the
     # rated figure. ASSUMPTION; sensitivity 1.2 / 1.5 / 1.8 (brief, section 7).
     "use_factor": 1.5,
@@ -134,8 +134,13 @@ NONCRITICAL = {
     # POS terminal + Wi-Fi router while open. Not in the survey: ASSUMPTION.
     "pos_router": {"count": 1, "watts": 15.0, "day_h": 9.5, "night_h": 4.0},
     # Security light outside while closed. Not in the survey: ASSUMPTION.
-    "security_light": {"count": 1, "watts": 20.0, "day_h": 0.0, "night_h": 10.0,
-                       "when_closed": True},
+    "security_light": {
+        "count": 1,
+        "watts": 20.0,
+        "day_h": 0.0,
+        "night_h": 10.0,
+        "when_closed": True,
+    },
 }
 # Random day-to-day variation of usage hours (std as a fraction of the mean). ASSUMPTION.
 NONCRITICAL_HOURS_SD = 0.3

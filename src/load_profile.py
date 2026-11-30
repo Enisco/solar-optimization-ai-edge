@@ -12,6 +12,7 @@ and opening hours vary a little from day to day.
 
 Run: python -m src.load_profile   (prints daily energy for Lagos and Abuja)
 """
+
 import numpy as np
 import pandas as pd
 
@@ -35,8 +36,9 @@ def overlap(start, end):
 
 def opening_times(dates, rng):
     """Random opening and closing time (hours) for each day."""
-    open_h = np.where(dates.day_of_week == 6, config.SHOP["sunday_open_hour"],
-                      config.SHOP["open_hour"])
+    open_h = np.where(
+        dates.day_of_week == 6, config.SHOP["sunday_open_hour"], config.SHOP["open_hour"]
+    )
     sd = config.SHOP["hours_jitter_sd"]
     open_h = open_h + rng.normal(0, sd, len(dates))
     close_h = config.SHOP["close_hour"] + rng.normal(0, sd, len(dates))
@@ -76,14 +78,17 @@ def noncritical_day(open_h, close_h, t_day_mean, rng):
     for name, a in config.NONCRITICAL.items():
         scale = 1.0
         if name == "fan":
-            scale = max(0.0, 1 + config.FAN_TEMP["k_per_c"] * (t_day_mean - config.FAN_TEMP["t_ref_c"]))
+            scale = max(
+                0.0, 1 + config.FAN_TEMP["k_per_c"] * (t_day_mean - config.FAN_TEMP["t_ref_c"])
+            )
         day_h = a["day_h"] * scale * max(0.0, 1 + rng.normal(0, sd))
         night_h = a["night_h"] * scale * max(0.0, 1 + rng.normal(0, sd))
         if a.get("when_closed"):
-            use = place_block(close_h, open_h + 24, night_h, rng)   # overnight, shop shut
+            use = place_block(close_h, open_h + 24, night_h, rng)  # overnight, shop shut
         else:
-            use = (place_block(max(open_h, 5), min(close_h, 17), day_h, rng)
-                   + place_block(max(open_h, 17), close_h, night_h, rng))
+            use = place_block(max(open_h, 5), min(close_h, 17), day_h, rng) + place_block(
+                max(open_h, 17), close_h, night_h, rng
+            )
         kw += np.minimum(use, 1.0) * a["count"] * a["watts"] / 1000.0
     return kw
 
@@ -109,22 +114,24 @@ def generate_load(weather, seed):
 
     noise = rng.normal(1.0, config.REFRIGERATION["hourly_noise_sd"], len(idx))
     critical = refrigeration_kw(temp, open_frac) * np.clip(noise, 0.2, None)
-    out = pd.DataFrame({"load_critical_kw": critical, "load_noncritical_kw": noncrit},
-                       index=idx)
+    out = pd.DataFrame({"load_critical_kw": critical, "load_noncritical_kw": noncrit}, index=idx)
     out["load_kw"] = out["load_critical_kw"] + out["load_noncritical_kw"]
     return out
 
 
 def main():
     from src.weather import load_weather
+
     for i, site in enumerate(config.SITES):
         w = load_weather(site)
         load = generate_load(w, config.SEED + i)
         test = load[load.index.year == config.TEST_YEAR]
         daily = test.sum() / (len(test) / 24)
-        print(f"{site} {config.TEST_YEAR}: load {daily['load_kw']:.2f} kWh/day, "
-              f"critical share {daily['load_critical_kw'] / daily['load_kw']:.2f}, "
-              f"peak {test['load_kw'].max():.2f} kW")
+        print(
+            f"{site} {config.TEST_YEAR}: load {daily['load_kw']:.2f} kWh/day, "
+            f"critical share {daily['load_critical_kw'] / daily['load_kw']:.2f}, "
+            f"peak {test['load_kw'].max():.2f} kW"
+        )
 
 
 if __name__ == "__main__":

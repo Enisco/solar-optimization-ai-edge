@@ -1,4 +1,5 @@
 """Tests for step 1 (inputs). Run: python -m pytest -q"""
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -17,7 +18,7 @@ def test_overlap_covers_fractional_hours():
 
 
 def test_overlap_wraps_past_midnight():
-    f = overlap(21.0, 31.0)          # 21:00 to 07:00
+    f = overlap(21.0, 31.0)  # 21:00 to 07:00
     assert f.sum() == pytest.approx(10.0)
     assert f[22] == 1 and f[3] == 1 and f[12] == 0
 
@@ -49,7 +50,7 @@ def test_load_is_reproducible_and_sane():
     pd.testing.assert_frame_equal(a, b)
     assert (a >= 0).all().all()
     assert np.allclose(a["load_kw"], a["load_critical_kw"] + a["load_noncritical_kw"])
-    assert 4 < a["load_kw"].sum() / 365 < 10          # kWh/day for a small shop
+    assert 4 < a["load_kw"].sum() / 365 < 10  # kWh/day for a small shop
 
 
 def test_processed_files_if_built():
@@ -57,7 +58,7 @@ def test_processed_files_if_built():
     if not path.exists():
         pytest.skip("run python -m src.build_inputs first")
     df = pd.read_csv(path, index_col=0, parse_dates=True)
-    assert len(df) == 43824                       # 2021-2025, hourly
+    assert len(df) == 43824  # 2021-2025, hourly
     assert not df.isna().any().any()
     night = df[df.index.hour.isin([0, 1, 2, 3, 22, 23])]
     assert night["pv_kw"].max() == 0

@@ -1,0 +1,18 @@
+[project]
+name = "solar-optimization-ai-edge"
+version = "0.1.0"
+description = "Simulation of an edge-AI decision support system for solar-battery operation in Nigerian SMEs (MSc seminar)"
+requires-python = ">=3.13"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+extend-exclude = ["docs"]
+
+[tool.ruff.lint]
+# pycodestyle, pyflakes, import order, bugbear, naming, simplifications
+select = ["E", "F", "I", "B", "N", "SIM", "UP"]

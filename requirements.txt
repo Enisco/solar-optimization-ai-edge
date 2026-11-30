@@ -10,3 +10,4 @@ openpyxl
 psutil
 ipykernel
 pytest
+ruff

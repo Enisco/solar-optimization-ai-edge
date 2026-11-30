@@ -12,6 +12,7 @@ Writes
 Seeds: the load depends only on the site (same shop, same weather), so lagos_bandA and
 lagos_bandB share one load series. Each scenario gets its own outage series.
 """
+
 import matplotlib
 
 matplotlib.use("Agg")
@@ -23,8 +24,16 @@ from src.load_profile import generate_load
 from src.outages import outage_stats, simulate_grid
 from src.weather import clearsky_pv_kw, load_weather, pv_output_kw
 
-COLUMNS = ["pv_kw", "pv_clearsky_kw", "load_critical_kw", "load_noncritical_kw",
-           "load_kw", "grid_on", "temp_air", "ghi"]
+COLUMNS = [
+    "pv_kw",
+    "pv_clearsky_kw",
+    "load_critical_kw",
+    "load_noncritical_kw",
+    "load_kw",
+    "grid_on",
+    "temp_air",
+    "ghi",
+]
 
 
 def load_seed(site_key):
@@ -74,7 +83,7 @@ def check_figure(frames):
         t = df[df.index.year == config.TEST_YEAR]
         ax[0, 0].plot(t["pv_kw"].resample("MS").mean() * 24, marker="o", label=f"PV {site}")
         ax[0, 0].plot(t["load_kw"].resample("MS").mean() * 24, ls="--", label=f"load {site}")
-        week = t.loc[f"{config.TEST_YEAR}-07-07":f"{config.TEST_YEAR}-07-13"]
+        week = t.loc[f"{config.TEST_YEAR}-07-07" : f"{config.TEST_YEAR}-07-13"]
         ax[1, 0].plot(week.index, week["load_critical_kw"], label=f"critical {site}")
         ax[1, 0].plot(week.index, week["load_kw"], lw=0.8, label=f"total {site}")
     ax[0, 0].set_ylabel("kWh/day (monthly mean)")
@@ -98,8 +107,9 @@ def main():
     frames, rows = {}, []
     for name, sc in config.SCENARIOS.items():
         df = sites[sc["site"]].copy()
-        df["grid_on"] = simulate_grid(df.index, sc["target_hours"], sc["mean_outage_h"],
-                                      grid_seed(name))
+        df["grid_on"] = simulate_grid(
+            df.index, sc["target_hours"], sc["mean_outage_h"], grid_seed(name)
+        )
         df = df[COLUMNS]
         df.to_csv(config.PROCESSED_DIR / f"{name}.csv", index_label="time")
         frames[name] = df
