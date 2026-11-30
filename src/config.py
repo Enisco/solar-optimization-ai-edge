@@ -330,3 +330,32 @@ PENALTY = {
     "voll_critical_ngn_per_kwh": 10_000.0,  # ASSUMPTION: proxy for spoiled stock
     "voll_noncritical_ngn_per_kwh": 1_000.0,  # ASSUMPTION: fans/lights can be dropped
 }
+
+# ---------------------------------------------------------------------------
+# Plant simulator (brief, section 6.1)
+# ---------------------------------------------------------------------------
+SIMULATION = {
+    "dt_h": 1.0,  # hourly steps (brief, section 6.4: dt = 1 h)
+    # Largest allowed energy-balance error per hour, kWh (brief, section 6.1).
+    "balance_tolerance_kwh": 1e-6,
+    # Deficits smaller than this (kW) are rounding noise, not a reason to start the
+    # generator. Numerical setting, not a physical parameter.
+    "deficit_tolerance_kw": 1e-9,
+    # SOC comparisons in the rules ignore differences below this (floating-point noise,
+    # e.g. a battery charged to exactly 80 % reading 0.7999999999). Numerical setting.
+    "soc_tolerance": 1e-9,
+}
+
+# ---------------------------------------------------------------------------
+# Rule-based baselines (brief, section 6.2). These represent typical installer settings
+# of hybrid inverters; the thresholds come from the brief and are ASSUMPTION (not taken
+# from a specific installation).
+# ---------------------------------------------------------------------------
+RULES = {
+    # Grid charges the battery up to this SOC whenever it is on (RB-LF and RB-CC).
+    "grid_charge_target_soc": 1.00,
+    # Generator start trigger when the grid is off (both rules).
+    "gen_start_soc": 0.30,
+    # RB-CC: the generator runs at rated output and stops once SOC reaches this value.
+    "cc_stop_soc": 0.80,
+}

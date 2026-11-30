@@ -100,3 +100,100 @@ Notes:
   | Generator, full load | about 1,016 |
   | Generator, 50 % load | about 1,555 |
   | Generator, 30 % load | about 2,273 |
+
+## 4. Plant simulator, rule-based baselines and metrics (milestone 2)
+
+Code: `src/simulator.py` (plant), `src/rule_based.py` (RB-LF, RB-CC), `src/metrics.py`
+(section-8 metrics), `src/inputs.py` (scenario files and prices), `src/run_baselines.py`
+(runs everything). Output: `results/annual_baselines.csv` (scenario x strategy). Hourly
+flows go to `results/hourly/` (not in git; rebuilt by the script).
+
+### 4.1 Controller-simulator interface
+
+Every strategy is run through the same function, `simulator.run(plant, controller, inputs)`.
+At the start of each hour the controller receives an **Observation**: time, grid on/off
+now, battery SOC now, PV and critical/non-critical load this hour (as an inverter measures
+them), and whether the generator ran last hour. It returns **Setpoints**:
+
+| Setpoint | Meaning | Default |
+|---|---|---|
+| `gen_on` | switch the generator on this hour | off |
+| `grid_charge_kw` | battery charging from the grid, if the grid is actually on | 0 |
+| `gen_charge_kw` | battery charging from the generator, if it is on | 0 |
+| `charge_soc_target` | grid/generator charging stops at this SOC | 1.0 |
+| `shed_noncritical_kw` | non-critical load dropped on purpose | 0 |
+
+The simulator caps every request at what is physically possible. The MPC controllers
+(milestone 4) plug into the same interface: they turn the first hour of their plan into
+these setpoints.
+
+### 4.2 Plant model (one hour, dt = 1 h)
+
+Fixed priority order, applied to the *actual* PV, load and grid:
+
+1. PV serves the load. Spare PV charges the battery up to SOC max (limited by the 2.5 kW
+   charge power). The rest is curtailed (no export).
+2. Grid, if actually on: serves the remaining load (up to 3.0 kW), then planned charging.
+3. Generator, if commanded on: serves the remaining load (up to 2.2 kW), then planned
+   charging. Output is never below the minimum load (30 % = 0.66 kW). Output forced by the
+   minimum load that nothing uses is recorded as **dumped** energy; fuel is still burnt.
+4. Battery discharges for the remaining deficit, down to SOC min (10 %), max 2.5 kW.
+5. **Fallback:** if a deficit is still left and the generator is off, it is started this hour
+   (any strategy), serving the deficit at no less than minimum load.
+6. Remaining deficit: non-critical load is shed first, then unmet critical load is recorded.
+
+**Choice (documented deviation from the brief's ordering):** the brief lists the battery
+(3) before the generator (4). When the controller has commanded the generator on, the
+generator serves the load first and the battery only covers what the generator cannot.
+Otherwise the battery would discharge while the generator idled at minimum load; real
+inverters in generator mode pass the generator through to the load. When the generator is
+off, the battery comes first, exactly as in the brief.
+
+Further rules:
+- AC charging (grid + generator) is limited to 2.5 kW (inverter/battery) and shares the
+  2.5 kW battery charge limit with PV charging. PV charging always comes first.
+- Battery energy: `e[t+1] = e[t] + 0.95 * charge - discharge / 0.95`, with
+  `0.512 kWh <= e <= 5.12 kWh`. Start of every run: SOC 50 % (ASSUMPTION, no warm-up).
+- Fuel per hour when on: `F = F0 * 2.2 + F1 * P` (L), with `F0`, `F1` from
+  `config.fuel_curve()` and `P` the generator output including dumped energy.
+- A start is counted when the generator is on and was off the hour before (fallback starts
+  included).
+- Checks in every run (and in the tests): energy balance
+  `PV + grid + generator + discharge = served load + charge + curtailed + dumped` with
+  residual < 1e-6 kWh in every hour; SOC stays within [10 %, 100 %]. In the 2025 runs the
+  worst residual was 4.4e-16 kWh.
+- Numerical settings (not physical): deficits below 1e-9 kW are ignored; SOC comparisons
+  in the rules ignore differences below 1e-9 (`config.SIMULATION`).
+
+### 4.3 Rule-based baselines (typical installer settings, thresholds ASSUMPTION)
+
+Both rules react only to what the inverter sees in the current hour; no forecasts.
+Thresholds in `config.RULES` come from the brief and represent typical installer settings,
+not a specific installation.
+
+- **RB-LF (load following).** Grid on: charge the battery from the grid at up to 2.5 kW
+  towards 100 % SOC; generator off. Grid off: start the generator when SOC <= 30 %. Once
+  running, it serves the load only (no battery charging) and stops when the grid returns or
+  when PV covers the load in that hour.
+- **RB-CC (cycle charging).** Grid on: as RB-LF. Grid off: same start trigger (SOC <= 30 %).
+  Once running, it runs at rated output as far as the battery can absorb it (load plus
+  charging up to 2.5 kW AC charge limit); it stops at SOC >= 80 % or when the grid returns.
+  It does not stop because PV covers the load. Near 80 % the battery can take less than the
+  spare output, so the generator then runs below rated (or at minimum load with dumping).
+
+### 4.4 Metrics (brief, section 8)
+
+- Operating cost = grid energy x tariff + litres x petrol price + battery discharge x wear
+  cost (NGN 44.16/kWh discharged). Penalties (unmet critical x NGN 10,000/kWh, shed
+  non-critical x NGN 1,000/kWh, starts x NGN 200) are reported separately, not in the cost.
+- Saving vs RB-LF / RB-CC = (reference cost - cost) / reference cost x 100. Share of the
+  perfect-foresight saving = (RB-LF cost - cost) / (RB-LF cost - MPC-PF cost) x 100
+  (filled in at milestone 4).
+- Battery throughput = energy delivered by the battery (kWh, at the bus). Equivalent full
+  cycles = throughput / usable capacity (4.608 kWh).
+- Renewable fraction = (PV - curtailed PV) / total load. PV that goes through the battery
+  counts as used, before battery losses.
+- Generator: run hours, starts, fallback hours, litres, average loading (% of 2.2 kW over
+  running hours), share of running hours below 50 % load, dumped kWh. CO2 = litres x 2.32.
+- Tariffs: site and band from `config.TARIFF_NGN_PER_KWH`; `abuja_survey` uses the AEDC
+  Band B rate (student decision, 2026-11-30).
