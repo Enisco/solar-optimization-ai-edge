@@ -54,7 +54,8 @@ PV = {
     "kwp_sensitivity": [1.1, 2.2, 3.3],
     "tilt_deg": 10.0,  # brief section 5; low tilt is usual near the equator
     "azimuth_deg": 180.0,  # facing south
-    # Temperature coefficient of Pmax, 550 W mono PERC module. VERIFY datasheet.
+    # Temperature coefficient of Pmax: -0.350 %/C, JA Solar JAM72S30-550/MR datasheet
+    # (Global_EN_20220118A), https://solarics.de/cdn/shop/files/01-000841_JAM72S30_530-555_MR_MC4-400Global_EN_20220118A_2278-1134-35-33-17.pdf
     "gamma_pdc_per_c": -0.0035,
     # PVWatts default total system losses (soiling, wiring, mismatch, ...), 14.08 %.
     # Source: Dobos (2014), PVWatts Version 5 Manual, NREL/TP-6A20-62641.
@@ -98,12 +99,20 @@ SHOP = {
 # Refrigeration (critical load). PeopleSuN records fridge ownership (q403) but no
 # usage hours or sizes, so energy comes from datasheets.
 REFRIGERATION = {
-    # Rated daily energy at the datasheet test ambient (kWh/24 h). VERIFY datasheets.
+    # Rated daily energy (kWh/24 h).
+    # Chest freezer: Haier Thermocool HTF-379IS (379 L, inverter), "1.04 - 1.09" kWh/24h,
+    # climate range 18-43 C; upper value used. https://www.thermocool.com.ng/product/
+    # freezers/chest-freezer-large/large-inverter-chest-freezer-htf-379-silver/
+    # Display cooler: no Nigerian-market datasheet with an energy figure was found.
+    # 1.5 kWh/24 h for a ~350 L glass-door cooler is an ASSUMPTION (glass doors and a
+    # fan lose more heat than a chest freezer, but it runs warmer, at +4 C).
     "appliances": {
-        "chest_freezer": {"count": 2, "rated_kwh_day": 1.15, "setpoint_c": -18.0},
-        "display_cooler": {"count": 1, "rated_kwh_day": 1.30, "setpoint_c": 4.0},
+        "chest_freezer": {"count": 2, "rated_kwh_day": 1.09, "setpoint_c": -18.0},
+        "display_cooler": {"count": 1, "rated_kwh_day": 1.5, "setpoint_c": 4.0},
     },
-    "rated_ambient_c": 25.0,  # VERIFY: test ambient of the datasheet figure
+    # Ambient at which the rated figure holds. ASSUMPTION (the product pages do not state
+    # the test ambient; 25 C is the usual rating-test reference).
+    "rated_ambient_c": 25.0,
     # Real use (door openings, warm stock, poor ventilation) raises energy above the
     # rated figure. ASSUMPTION; sensitivity 1.2 / 1.5 / 1.8 (brief, section 7).
     "use_factor": 1.5,
@@ -150,7 +159,9 @@ FAN_TEMP = {"t_ref_c": 27.0, "k_per_c": 0.10}
 # ---------------------------------------------------------------------------
 # Grid availability: two-state Markov chain by hour of day x month
 # ---------------------------------------------------------------------------
-# NERC service-based bands, minimum average daily supply (hours). VERIFY with NERC order.
+# NERC service-based bands, minimum average daily supply (hours).
+# Source: NERC MYTO orders, Appendix 1 "Customer Classifications", e.g.
+# https://nerc.gov.ng/wp-content/uploads/2026/05/IE_MYTO_MAY_2026.pdf (p. 9)
 NERC_BAND_HOURS = {"A": 20, "B": 16, "C": 12, "D": 8, "E": 4}
 
 OUTAGE = {
@@ -182,4 +193,140 @@ SCENARIOS = {
     # outages on all 7 days (q307_3, q307_4). Mean outage 8 h is an ASSUMPTION
     # (about 2.25 outages a day for 18 h off).
     "abuja_survey": {"site": "abuja", "band": "B", "target_hours": 6.0, "mean_outage_h": 8.0},
+}
+
+# ===========================================================================
+# Reference system for step 2 onwards (brief, section 5). Sources checked 2026-11-30.
+# ===========================================================================
+
+# ---------------------------------------------------------------------------
+# Battery: Deye SE-G5.1 Pro-B, LiFePO4 51.2 V 100 Ah.
+# Datasheet: https://deye.com/wp-content/uploads/2026/09/deye-se-g5.1-pro-b-series_brochure_20260907v1.0.pdf
+# ---------------------------------------------------------------------------
+BATTERY = {
+    "model": "Deye SE-G5.1 Pro-B",
+    "capacity_kwh": 5.12,  # datasheet: 51.2 V x 100 Ah = 5.12 kWh
+    "capacity_sensitivity_kwh": [2.56, 5.12, 10.24],  # brief, section 7
+    # Usable SOC 10-100 %: datasheet "Recommended DoD 90%".
+    "soc_min": 0.10,
+    "soc_max": 1.00,
+    # Datasheet recommended current 50 A x 51.2 V = 2.56 kW; rounded down to 2.5 kW
+    # (brief, section 5). Max current is 100 A, but the recommended value is used.
+    "max_charge_kw": 2.5,
+    "max_discharge_kw": 2.5,
+    # One-way efficiencies. Not on the datasheet: ASSUMPTION (typical LiFePO4 + DC side).
+    "eta_charge": 0.95,
+    "eta_discharge": 0.95,
+    # Datasheet: ">=6000 cycles (25 C, 0.5C/0.5C, 90 % DoD, 70 % EOL)".
+    "cycle_life": 6000,
+    "cycle_life_dod": 0.90,
+    # Datasheet warranty throughput "16 MWh @ 70 % EOL" (used as a sensitivity).
+    "warranty_throughput_kwh": 16000,
+    # Retail price on Jumia Nigeria, "Deye SE-G5.1 5kWh 48V", retrieved 2026-11-30
+    # (variant Pro / Pro-B not stated): https://www.jumia.com.ng/deye-5kwh-48v-lithium-battery-419511202.html
+    "price_ngn": 1_220_999,
+    "initial_soc": 0.50,  # ASSUMPTION: start of every simulation
+}
+
+
+def battery_wear_cost_ngn_per_kwh(battery=None):
+    """Wear cost per kWh discharged: price / (cycle life x usable kWh per cycle).
+
+    Brief, section 5. With the Deye values: 1,220,999 / (6000 x 4.608) = about 44 NGN/kWh.
+    """
+    b = BATTERY if battery is None else battery
+    return b["price_ngn"] / (b["cycle_life"] * b["capacity_kwh"] * b["cycle_life_dod"])
+
+
+# ---------------------------------------------------------------------------
+# Hybrid inverter: Growatt SPF 3500 ES (48 V), off-grid inverter with grid charging and
+# bypass (no export). Datasheet copy: https://www.solartraders.com/uploads/production/data_sheet/file/23642/datasheet-polish.pdf
+# ---------------------------------------------------------------------------
+INVERTER = {
+    "model": "Growatt SPF 3500 ES",
+    "rated_kw": 3.5,  # datasheet: 3500 VA / 3500 W
+    # Datasheet AC charger max 60 A (about 2.9 kW at 48 V). The battery's recommended
+    # 2.5 kW is the tighter limit, so AC charging (grid or generator) is capped at 2.5 kW.
+    "max_ac_charge_kw": 2.5,
+    "max_pv_kw": 4.5,  # datasheet: max PV array power 4500 W (so 3.3 kWp fits)
+}
+
+# ---------------------------------------------------------------------------
+# Grid
+# ---------------------------------------------------------------------------
+GRID = {
+    "import_limit_kw": 3.0,  # ASSUMPTION (brief, section 5): single-phase shop supply
+}
+
+# Tariffs (NGN/kWh), "Non-MD" class (no maximum-demand meter), which fits a small shop
+# (our mapping; the orders do not mention shops). Bands B-E frozen since Dec 2022,
+# Band A since Jul/Aug 2024. Values checked by eye against the order tables.
+# - AEDC (FCT): NERC ORDER/NERC/2026/088, effective 1 Sep 2026, Table 3,
+#   https://nerc.gov.ng/wp-content/uploads/2026/09/AEDC_HOLDCO_YSS_September_2026_088.pdf
+# - Ikeja Electric: NERC ORDER/NERC/2026/093, Table 3, covers IE's Ogun State area only,
+#   https://nerc.gov.ng/wp-content/uploads/2026/09/IE_HOLDCO_YSS_September_2026_093.pdf
+#   Lagos is now regulated by LASERC. No LASERC tariff order was found; LASERC Order
+#   001/2025 kept national tariff instruments in force (Channels TV, 11 Jun 2025,
+#   https://www.channelstv.com/2025/06/11/lagos-issues-order-to-regulate-electricity-market-operations/).
+#   So the IE rates are used for Lagos: ASSUMPTION that they still apply there.
+TARIFF_NGN_PER_KWH = {
+    "lagos": {"A": 209.50, "B": 62.48, "C": 45.80, "D": 31.24, "E": 31.24},
+    "abuja": {"A": 209.50, "B": 63.35, "C": 51.79, "D": 33.95, "E": 32.88},
+}
+
+# ---------------------------------------------------------------------------
+# Petrol generator: Sumec Firman SPG3000 (2.5 kVA), PeopleSuN median size.
+# Distributor review: https://sumecplaza.com/blogs/product-reviews/complete-product-review-of-sumec-firman-2-5kva-manual-generator-spg3000-with-wheels
+#   "Running Watts: 2500W", "15-litre fuel tank", "can run for up to 14 hours at a 50% load".
+# Fuel curve form (HOMER Pro manual): F = F0 * Ygen + F1 * Pgen  [L/h]
+#   https://support.ul-renewables.com/homer-manual-pro/generator_fuel_curve_intercept_coefficient.html
+# ---------------------------------------------------------------------------
+GENERATOR = {
+    "model": "Sumec Firman SPG3000",
+    # Brief, section 5: rated 2.2 kW (2.5 kVA at power factor about 0.88). The distributor
+    # quotes 2,500 W running power; 2.2 kW is kept as a conservative continuous rating.
+    "rated_kw": 2.2,
+    "min_load_fraction": 0.30,  # ASSUMPTION (brief, section 5)
+    "tank_l": 15.0,
+    # Two points for the fuel curve, (load fraction, litres per hour):
+    # 50 % load: 15 L / 14 h = 1.07 L/h (distributor review above).
+    # 100 % load: 1.40 L/h (about 10.7 h per tank). Reported by a retail catalogue that
+    # could not be opened: ASSUMPTION (unverified).
+    "fuel_points": [(0.5, 15.0 / 14.0), (1.0, 1.40)],
+    "start_cost_ngn": 200.0,  # ASSUMPTION: per-start penalty to avoid chattering
+}
+
+
+def fuel_curve(generator=None):
+    """Return (F0 [L/h per rated kW], F1 [L/kWh]) from the two fuel points.
+
+    A straight line through (P1, F1) and (P2, F2): slope F1 = dF/dP and
+    intercept F0 * Ygen = F at P = 0 (HOMER Pro form).
+    """
+    g = GENERATOR if generator is None else generator
+    (x1, f1), (x2, f2) = g["fuel_points"]
+    p1, p2 = x1 * g["rated_kw"], x2 * g["rated_kw"]
+    slope = (f2 - f1) / (p2 - p1)
+    intercept = f1 - slope * p1
+    return intercept / g["rated_kw"], slope
+
+
+# ---------------------------------------------------------------------------
+# Prices and penalties
+# ---------------------------------------------------------------------------
+PETROL = {
+    # NBS PMS Price Watch, May 2026 national average, as reported by Premium Times
+    # (25 Jun 2026): https://www.premiumtimesng.com/business/business-news/890568-nigerias-petrol-price-climbs-to-₦1596-per-litre-in-may-nbs.html
+    # The NBS PDF itself could not be opened. Latest month found.
+    "price_ngn_per_l": 1596.25,
+    "price_sensitivity": [1200.0, 1596.25, 2000.0, 2500.0],  # brief, section 7
+    # US EPA GHG Emission Factors Hub 2025, Table 2: motor gasoline 8.78 kg CO2/gallon
+    # = 8.78 / 3.78541 = 2.32 kg/L.
+    # https://www.epa.gov/system/files/documents/2025-01/ghg-emission-factors-hub-2025.pdf
+    "co2_kg_per_l": 8.78 / 3.78541,
+}
+
+PENALTY = {
+    "voll_critical_ngn_per_kwh": 10_000.0,  # ASSUMPTION: proxy for spoiled stock
+    "voll_noncritical_ngn_per_kwh": 1_000.0,  # ASSUMPTION: fans/lights can be dropped
 }
