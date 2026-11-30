@@ -189,7 +189,7 @@ Further rules:
 - Checks in every run (and in the tests): energy balance
   `PV + grid + generator + discharge = served load + charge + curtailed + dumped` with
   residual < 1e-6 kWh in every hour; SOC stays within [10 %, 100 %]. In the 2025 runs the
-  worst residual was 4.4e-16 kWh.
+  worst residual was 4.4e-16 kWh for RB-LF, RB-CC and MPC-F and 1.9e-15 kWh for MPC-PF.
 - Numerical settings (not physical): deficits below 1e-9 kW are ignored; SOC comparisons
   in the rules ignore differences below 1e-9 (`config.SIMULATION`).
 
@@ -489,9 +489,11 @@ within bounds).
   days of 2025 with the most RB-LF generator hours (earliest on a tie): 10-12 September 2025.
 - **F3** `figures/F3_annual_cost.png`: annual operating cost by scenario and strategy; MPC
   bars are labelled with the cost change vs RB-LF.
-- Figure style (`src/figures.py`): PNG, 300 dpi, 6.3 in wide, Arial (found on the
-  development Mac; the code falls back to Liberation Sans, then DejaVu Sans, and prints the
-  font used), greys and hatching only, no titles.
+- Figure style (`src/figures.py`, format in `config.REPORT_FIGURE`): PNG, 300 dpi, exactly
+  6.3 in wide (1890 px; constrained layout, saved without cropping, so the 7 pt text is
+  7 pt when the figure is inserted at 6.3 in), Arial (found on the development Mac; the
+  code falls back to Liberation Sans, then DejaVu Sans, and prints the font used), greys
+  and hatching only, gridlines behind the data, no titles.
 
 ### 6.6 Simulator change in this milestone
 

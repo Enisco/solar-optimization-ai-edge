@@ -483,3 +483,13 @@ MPC_WEIGHTS = {
         "MPC-PF": {**_PF, "terminal_factor": 2.0},
     },
 }
+
+# ---------------------------------------------------------------------------
+# Report figure format (brief, section 10). Presentation settings, not model inputs.
+# ---------------------------------------------------------------------------
+REPORT_FIGURE = {
+    "width_in": 6.3,  # brief, section 10: exact canvas width (no tight cropping)
+    "dpi": 300,  # brief, section 10
+    "font_size": 7,  # pt; readable at 100 % in a 6.3 in Word column (ASSUMPTION, style)
+    "fonts": ["Arial", "Liberation Sans", "DejaVu Sans"],  # preference order (brief, 10)
+}

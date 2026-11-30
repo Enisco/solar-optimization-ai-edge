@@ -225,10 +225,10 @@ grid 5 kB per scenario.
 - In `abuja_survey`, MPC-F's generator runs 15 h (58 h for RB-LF) and burns 18.74 L
   (54.52 L). Average loading is 77.0 % (RB-LF 30.0 %), and no run hours are below 50 %
   load (RB-LF 100 %). CO2 falls from 126.5 to 43.5 kg.
-- The solver takes 11.5 ms (MPC-F) / 14.5 ms (MPC-PF) per hour at the median and 17.4-22.0
-  ms at p95. The slowest solve was 193.4 ms (limit 10 s), with 0 fallbacks and 0
-  non-optimal solves. These timings come
-  from the parallel laptop run; the edge benchmark is milestone 6.
+- The solver takes about 12.3 ms (MPC-F) / 15.3 ms (MPC-PF) per hour at the median and
+  25.9-32.4 ms at p95. The slowest solve was 182.4 ms (limit 10 s), with 0 fallbacks and 0
+  non-optimal solves. These timings come from the parallel laptop run and vary a little
+  from run to run (the costs do not); the edge benchmark is milestone 6.
 
 **Things that looked wrong or surprising (please read)**
 1. **The saving is large even in Band A (59 %), which is not what the brief expected.**
@@ -281,3 +281,22 @@ grid 5 kB per scenario.
   acceptable, or do you prefer one setting for all scenarios?
 - The milestone-2 questions (generator before battery, grid cap, hour 0 known exactly) are
   still open. The MPC relies on the grid cap.
+
+### Milestone 4: fixes after verification
+
+- **Figures are now exactly 6.3 in wide** (1890 px at 300 dpi). Before, `bbox_inches="tight"`
+  cropped them to about 5.5 in, so stretching them in Word would have made the 7 pt text
+  about 14 % larger. They now use matplotlib's constrained layout and are saved uncropped
+  (F2: 1890 x 1380 px, F3: 1890 x 780 px). The width, dpi, font size and font list moved to
+  `config.REPORT_FIGURE`; greys, hatches and panel heights stay in `src/figures.py` as
+  presentation-only settings.
+- F3: the light gridlines are now drawn behind the bars.
+- Docstrings corrected (`config.MPC_WEIGHTS`; run time about 3 minutes).
+- METHODS 4.2 now gives the worst energy-balance residual per strategy: 4.4e-16 kWh for the
+  rule-based and MPC-F runs, 1.9e-15 kWh for MPC-PF (tolerance 1e-6).
+- `python -m src.run_mpc` re-run: every cost, energy and reliability number is unchanged;
+  only the solve timings moved slightly (above).
+- Still to carry into the write-up (milestone 8, not a code change): report cost plus
+  penalties next to cost (lagos_bandB MPC-F: 22.62 % saving on cost, 11.08 % once the
+  non-critical shedding penalty is counted) and keep the grid-first / SBU baseline caveat
+  (item 1 above). The SBU baseline question is still open.

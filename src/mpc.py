@@ -59,7 +59,7 @@ FORECAST_COLUMNS = ("pv_kw", "load_critical_kw", "load_noncritical_kw", "p_grid_
 # ---------------------------------------------------------------------------
 @dataclass(frozen=True)
 class MPCWeights:
-    """The MPC settings chosen on 2024 (config.MPC['weights'])."""
+    """The MPC settings chosen on 2024 (config.MPC_WEIGHTS)."""
 
     reserve_penalty_ngn_per_kwh: float  # per kWh below the reserve, per hour
     reserve_hours: int  # N: how far ahead the reserve looks

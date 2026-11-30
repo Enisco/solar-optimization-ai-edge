@@ -1,6 +1,6 @@
 """Milestone 4: main results, 4 scenarios x 4 strategies, test year 2025 (RQ2).
 
-Run: python -m src.run_mpc   (about 5-10 minutes on 8 cores; needs the forecasters from
+Run: python -m src.run_mpc   (about 3 minutes on 8 cores; needs the forecasters from
 python -m src.run_forecasts and the weights chosen on 2024 in config.MPC_WEIGHTS)
 
 Writes

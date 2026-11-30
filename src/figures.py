@@ -13,8 +13,11 @@ from matplotlib import font_manager  # noqa: E402
 
 from src import config  # noqa: E402
 
-FIGURE = {"width_in": 6.3, "dpi": 300, "font_size": 7}
-FONTS = ["Arial", "Liberation Sans", "DejaVu Sans"]  # preference order (brief, section 10)
+FIGURE = config.REPORT_FIGURE  # width, dpi, font size and fonts (brief, section 10)
+FONTS = FIGURE["fonts"]
+
+# The greys, hatches, line styles and panel heights below are presentation choices only
+# (they change no result), so they stay here next to the plotting code.
 
 # Greyscale look of each strategy: fill grey level, hatch, line colour and style.
 STYLE = {
@@ -54,6 +57,7 @@ def set_style():
             "axes.spines.right": False,
             "axes.grid": True,
             "axes.grid.axis": "y",
+            "axes.axisbelow": True,  # gridlines behind the bars
             "grid.color": "0.9",
             "grid.linewidth": 0.5,
             "legend.frameon": False,
@@ -63,10 +67,19 @@ def set_style():
     return font
 
 
+def new_figure(height_in, nrows=1, **kwargs):
+    """A figure exactly FIGURE['width_in'] wide. Constrained layout fits labels and legends
+    inside the canvas, so the saved PNG keeps the full width (no tight cropping)."""
+    return plt.subplots(
+        nrows, 1, figsize=(FIGURE["width_in"], height_in), layout="constrained", **kwargs
+    )
+
+
 def save(fig, name):
+    """Save at FIGURE['dpi'] without cropping: the PNG is width_in x dpi pixels wide."""
     path = config.REPORT_DIR / "figures" / name
     path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(path, dpi=FIGURE["dpi"], bbox_inches="tight")
+    fig.savefig(path, dpi=FIGURE["dpi"])
     plt.close(fig)
     return path
 
@@ -78,7 +91,7 @@ def annual_cost_figure(table, strategies):
     """Grouped bars: operating cost (NGN thousand/yr) per scenario and strategy, with the
     cost change vs RB-LF (%) written above the MPC bars. table: (scenario, strategy) index."""
     scenarios = list(config.SCENARIOS)
-    fig, ax = plt.subplots(figsize=(FIGURE["width_in"], 2.6))
+    fig, ax = new_figure(2.6)
     width = 0.8 / len(strategies)
     x = np.arange(len(scenarios))
     for i, strategy in enumerate(strategies):
@@ -151,7 +164,7 @@ def dispatch_figure(runs, window, scenario):
         ("generator (kW)", lambda h: h["gen_kw"]),
         ("unmet critical (kW)", lambda h: h["unmet_critical_kw"]),
     ]
-    fig, axes = plt.subplots(len(panels), 1, figsize=(FIGURE["width_in"], 4.6), sharex=True)
+    fig, axes = new_figure(4.6, nrows=len(panels), sharex=True)
     for ax, (label, value) in zip(axes, panels, strict=True):
         for strategy, hourly in runs.items():
             h = hourly.loc[window]
@@ -181,6 +194,8 @@ def dispatch_figure(runs, window, scenario):
         fontsize=6,
     )
     axes[-1].set_xlabel(f"{SCENARIO_LABELS[scenario].replace(chr(10), ' ')}, local time")
-    fig.autofmt_xdate()
+    axes[-1].tick_params(axis="x", labelrotation=30)
+    for tick in axes[-1].get_xticklabels():
+        tick.set_horizontalalignment("right")
     fig.align_ylabels(axes)
     return save(fig, "F2_dispatch_3day.png")
