@@ -502,3 +502,140 @@ A deficit left after step 7 that is below the numerical tolerance (1e-9 kW,
 critical load. Before, MPC-PF (which plans the battery down to exactly SOC min) showed 4-7
 "hours with unmet critical load" of 1e-17 to 2e-15 kW. The noise stays in the balance
 residual (< 1e-6 kWh). The rule-based results did not change (maximum difference 0.0).
+
+## 7. Sensitivity analysis (milestone 5, RQ3)
+
+Code: `src/sensitivity.py` (what each variant changes), `src/run_sensitivity.py` (runs,
+table T4, figure F4), `src/figures.py` (F4). Run with `python -m src.run_sensitivity`
+(about 35 minutes on the 8-core development laptop; 160 simulated years). Parameters:
+`config.SENSITIVITY` plus the sensitivity lists already in config (petrol price, outage
+length and evening factor, fridge use factor, battery, PV).
+
+### 7.1 Design
+
+- **One factor at a time** (brief 7). Every other parameter stays at its reference value.
+- **Two representative scenarios** (`config.SENSITIVITY["scenarios"]`, a design choice):
+  `lagos_bandB` (NERC Band B customer: cheap grid, about 16 h/day, short outages; the
+  scenario with the smallest MPC-F saving once penalties are counted) and `abuja_survey`
+  (the PeopleSuN reality: 6 h/day, long outages, the generator matters).
+- **Whole 2025 test year** for every run (not the four representative months): the run
+  time allowed it.
+- **Same simulator, same strategies:** RB-LF, RB-CC, MPC-F and MPC-PF, all through
+  `experiments.simulate_with` -> `simulator.run`, with `check_run` (energy balance < 1e-6
+  kWh every hour, SOC within bounds) on every run.
+- **Nothing is re-tuned.** The MPC weights are those chosen on 2024 for the scenario
+  (`config.MPC_WEIGHTS`, section 6.4). The terminal value is terminal factor x tariff,
+  so it follows the tariff when the grid band changes. No setting is chosen on 2025.
+- **Reference check:** the reference variant reproduces the main 2025 results of T3 for
+  all four strategies (the runner prints the largest cost difference; it was 0 NGN), and
+  its forecast errors reproduce T2.
+
+### 7.2 Factors and levels
+
+| Factor | Levels | What changes in the simulation |
+|---|---|---|
+| Petrol price | NGN 1,200 / **1,596.25** / 2,000 / 2,500 per L | price used in the cost and in the MILP objective |
+| Grid band and tariff | Band A (20 h/day, NGN 209.50) / **B** (16 h/day, NGN 62.48 Lagos, 63.35 Abuja) / C (12 h/day, NGN 45.80 Lagos, 51.79 Abuja); `abuja_survey`'s reference is its own 6 h/day at the Band B tariff, so A, B and C are all variants there | grid series regenerated for the band's NERC minimum hours (mean outage length of the scenario kept); tariff of that band and site (`config.TARIFF_NGN_PER_KWH`) |
+| Mean outage length | x0.5 / **x1** / x2 | grid series regenerated, same target hours |
+| Evening outage factor | 1.0 / **1.5** / 2.0 | grid series regenerated, same target hours |
+| Fridge use factor | 1.2 / **1.5** / 1.8 | load series regenerated |
+| Battery capacity | 2.56 / **5.12** / 10.24 kWh | plant capacity (SOC limits 10-100 % of it) |
+| PV size | 1.1 / **2.2** / 3.3 kWp | PV and clear-sky PV scaled linearly by kWp / 2.2 |
+| Forecast quality (MPC-F only) | ML (reference) / actual + noise 0, 5, 10, 20 % / perfect PV, load and grid | what MPC-F plans with |
+| Outage-model mismatch (MPC-F only) | the five cases of milestone 3 (`config.OUTAGE_MISMATCH`): length x0.5, x2; evening 1.0, 2.0; length x2 with evening 2.0 | grid forecaster fitted on the reference series, tested on the changed series |
+
+Bold = reference. Levels come from the brief (section 7); bands D and E are left out
+(`config.SENSITIVITY["grid_bands"]`, ASSUMPTION, run time).
+
+### 7.3 How changed inputs are regenerated
+
+- Inputs are regenerated with the step-1 modules and **the step-1 seeds**: grid with
+  `outages.simulate_grid(index, target hours, mean outage length, build_inputs.grid_seed)`
+  for all of 2021-2025, load with `load_profile.generate_load(weather, build_inputs.load_seed,
+  use_factor)`. At the reference values both reproduce the scenario files exactly (tested).
+  `load_profile` gained an optional `use_factor` argument for this (default from config;
+  the random draws do not depend on it, so the critical load scales exactly by
+  use factor / 1.5).
+- Because the same random numbers are reused, the grid variants differ only through the
+  outage parameters, not through a new random draw (common random numbers).
+- Mean outage length x0.5 in `abuja_survey` (4 h): the step-1 calibration cannot reach 6
+  grid hours per day (section 5.5); the regenerated 2025 series has more grid hours (T4
+  column `test_grid_h_per_day`), so this level also changes the supply level.
+
+### 7.4 What MPC-F forecasts with in each variant
+
+- Default: the milestone-3 models fitted on 2021-2024 (stage "final").
+- Grid series changed (band, outage length, evening factor): the Markov grid model is
+  **refitted on 2021-2024 of the new series** (the forecaster has learnt the new
+  behaviour). Counting transitions is not tuning; Laplace alpha stays 1.
+- **Outage-model mismatch:** the grid model stays the one fitted on the reference series
+  (brief 6.3). T4 gives, for these rows, the MPC-F saving with the mismatched forecaster
+  (`mpc_f_saving_vs_rb_lf_pct`) and with the refitted one
+  (`mpc_f_refitted_saving_vs_rb_lf_pct`), both against RB-LF on the same changed series.
+- Fridge use factor: both load models are **refitted on 2021-2024 of the new load with
+  the hyperparameters chosen in milestone 3** (no new tuning). Gradient-boosted trees
+  cannot extrapolate to a 20 % higher load level, so keeping the old models would test
+  an obviously broken forecaster rather than the shop.
+- PV size: the PV model was fitted at 2.2 kWp. Its inputs are scaled back to 2.2 kWp and
+  its forecast is scaled by kWp / 2.2 (linear PV scaling, as in step 1).
+- **Forecast quality:** PV and load forecasts are replaced by the actual future values
+  plus Gaussian noise, `forecast = max(0, actual + N(0, sd))` with
+  `sd = level x kWp` for PV (only in hours with clear-sky PV > 0; 0 at night) and
+  `sd = level x (2021-2024 mean of the component)` for critical and non-critical load.
+  Levels 0, 5, 10, 20 % (`config.SENSITIVITY["forecast_noise_levels"]`, ASSUMPTION,
+  chosen to bracket the ML errors of T2). The sd is the same at every lead
+  (ASSUMPTION; real errors grow with lead). Noise is drawn once per run with seed
+  SEED + 300 + level number. P(grid on) stays the Markov forecast, except in the level
+  "perfect PV, load and grid", where it is the actual 0/1 state (a 24 h perfect-foresight
+  forecast with the MPC-F weights and reserve, unlike MPC-PF's 48 h). Hour 0 is still the
+  measured hour (section 6.1). This is an oracle experiment by design (brief 7): it uses
+  the actual future on purpose and is not a forecaster.
+- The realised forecast errors of each forecast-quality level are reported in T4
+  (`forecast_pv_nmae_pct`: % of kWp over sunny target hours; `forecast_load_nmae_pct`:
+  total load, % of mean load; same definitions as T2).
+
+### 7.5 Battery-size assumption
+
+Battery variants change only the capacity. The charge/discharge power limits stay 2.5 kW
+(the inverter's AC charging limit and the reference battery's recommended power), and
+the wear cost per kWh discharged stays NGN 44.16 (price assumed proportional to capacity,
+for example two 5.12 kWh units for 10.24 kWh). ASSUMPTION: no datasheet of a 2.56 kWh unit
+of the same family was checked; 2.5 kW is about 1C for it.
+
+### 7.6 Outputs
+
+- **T4** `tables/T4_sensitivity.csv`: one row per scenario x factor x level (each factor
+  block starts with the reference row). Columns: the test-year grid hours, mean outage
+  length, load and PV of that variant; forecast errors (forecast-quality rows and the
+  reference); annual cost of RB-LF, RB-CC, MPC-F, MPC-PF; MPC-F saving vs RB-LF and vs
+  RB-CC, saving vs RB-LF on cost + penalties, MPC-PF saving, share of the PF saving
+  captured; unmet critical load, shed non-critical load, generator hours, litres and
+  emergency (fallback) generator hours, battery cycles and solver fallbacks.
+- **F4** `figures/F4_sensitivity.png`: one panel per scenario; bars = MPC-F saving vs
+  RB-LF on operating cost for each non-reference level; dots = the same saving with
+  penalties; dashed line = the reference set-up; for the mismatch rows the bar is the
+  refitted forecaster and a hollow diamond the mismatched one. Same style as F2/F3
+  (6.3 in wide, 300 dpi, greyscale, no title).
+- Every run and every metric: `results/sensitivity/sensitivity_runs.csv`.
+
+### 7.7 Diagnostic run (not a result, not used to choose anything)
+
+To explain why some "better information" levels made MPC-F *more* expensive, five MPC-F
+runs were repeated with the outage-reserve penalty set to 0 (all else unchanged). This
+was done after the 2025 results existed, so it is a diagnostic only: no setting was
+changed and nothing in T4 comes from it. Script not kept in the repository.
+
+| Case (2025) | MPC-F cost, chosen weights (NGN) | MPC-F cost, reserve penalty 0 (NGN) | Generator hours (chosen / 0) |
+|---|---|---|---|
+| lagos_bandB reference (penalty 1,000) | 79,663 | 184,417 | 8 / 81 |
+| lagos_bandB PV 1.1 kWp | 167,379 | 950,155 | 39 / 577 |
+| abuja_survey reference (penalty 300) | 100,163 | 409,933 | 15 / 236 |
+| abuja_survey mean outage x2 (refitted) | 197,148 | 453,715 | 71 / 266 |
+| abuja_survey perfect PV, load and grid | 154,663 | 64,619 | 36 / 1 |
+
+Reading: with the ML (probabilistic) grid forecast the reserve is essential; without it
+MPC-F empties the battery while the grid is on and is caught by outages. With a perfect
+(0/1) grid forecast the same reserve over-protects: during a known outage every hour
+asks for 12 h of freezer energy, so the generator runs to keep the battery above it. The
+reserve weight chosen on 2024 therefore suits the ML forecaster, not forecasts in general.
+In no case did the generator run while the grid was on.

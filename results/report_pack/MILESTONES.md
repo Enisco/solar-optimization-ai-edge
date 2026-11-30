@@ -300,3 +300,104 @@ grid 5 kB per scenario.
   penalties next to cost (lagos_bandB MPC-F: 22.62 % saving on cost, 11.08 % once the
   non-critical shedding penalty is counted) and keep the grid-first / SBU baseline caveat
   (item 1 above). The SBU baseline question is still open.
+
+## Milestone 5: sensitivity analysis (RQ3)
+
+**What was built**
+- `src/sensitivity.py`: the "variants". Each variant changes one factor and leaves the
+  rest at the reference. Changed inputs are rebuilt with the step-1 code and the
+  step-1 seeds, so at the reference value they reproduce the scenario files exactly
+  (tested). `src/run_sensitivity.py` runs all variants and writes **T4** and **F4**.
+- Two representative scenarios: **lagos_bandB** (Band B customer) and **abuja_survey**
+  (6 h/day survey reality). Whole 2025 test year, not the four representative months:
+  160 simulated years in 35 min on the laptop.
+- Factors (brief 7): petrol price; grid band A/B/C (supply hours plus that band's
+  tariff); mean outage length x0.5/x2; evening factor 1.0/2.0; fridge use factor
+  1.2/1.8; battery 2.56/10.24 kWh; PV 1.1/3.3 kWp; forecast quality (actual + noise 0, 5,
+  10, 20 %, and a perfect PV/load/grid forecast); and the outage-model mismatch test
+  (grid forecaster fitted on the reference outages, tested on changed outages).
+- **No re-tuning:** the MPC weights stay those chosen on 2024. Where the grid or load
+  series changes, the forecaster is refitted on 2021-2024 of the new series (counting /
+  fitting with the milestone-3 settings, not tuning).
+- 15 new tests (87 in total, all passing). `load_profile.generate_load` gained an
+  optional fridge `use_factor`; `experiments.simulate_with` lets a run take changed
+  inputs, plant, prices and forecaster (the main results are unchanged).
+- Check: the reference rows reproduce T3 exactly (largest cost difference 0 NGN), and
+  the reference forecast errors reproduce T2 (PV nMAE 5.75 % / 5.26 %, load 12.13 % /
+  12.17 %).
+
+**Key numbers (2025, simulated, not measured; MPC-F saving vs RB-LF on operating cost,
+then on cost + penalties)**
+
+| Factor | lagos_bandB (reference 22.62 % / 11.08 %) | abuja_survey (reference 48.83 % / 39.15 %) |
+|---|---|---|
+| Petrol NGN 1,200 / 2,000 / 2,500 | 26.15 / 19.48 / 13.24 % | 25.21 / 53.40 / 54.92 % |
+| Band A / B / C | 57.46 / 22.62 (ref) / 11.09 % (cost + penalties at C: **-8.24 %**) | 65.65 / 34.34 / 33.37 % |
+| Outage length x0.5 / x2 | 26.96 / 21.80 % | 31.98 / 55.63 % |
+| Evening factor 1.0 / 2.0 | 19.87 / 23.69 % | 44.89 / 52.04 % |
+| Fridge use 1.2 / 1.8 | 35.74 / 10.01 % (cost + penalties at 1.8: **-5.27 %**) | 38.41 / 38.53 % |
+| Battery 2.56 / 10.24 kWh | 17.03 / 35.57 % | 71.76 / 43.08 % |
+| PV 1.1 / 3.3 kWp | **-40.26 %** / 37.39 % | 27.34 / 45.72 % |
+| Forecast noise 0 / 5 / 10 / 20 % | 31.65 / 31.75 / 32.63 / 24.76 % | 46.47 / 49.99 / 46.31 / 41.16 % |
+| Perfect PV, load and grid forecast | 34.49 % | **20.99 %** |
+
+- Unmet critical load: **0 kWh in all 160 runs**, for every strategy. 0 solver fallbacks,
+  0 non-optimal solves. The worst energy-balance residual was 6.6e-15 kWh.
+- Noise levels in error terms (lagos / abuja): 5 % gives PV nMAE 3.85 / 3.93 % of kWp
+  and load nMAE 3.48 / 3.32 %; 10 % gives 7.45 / 7.68 and 6.97 / 6.64 %; 20 % gives
+  13.97 / 14.54 and 13.94 / 13.27 %. The ML forecasts are 5.75 / 5.26 % (PV) and
+  12.13 / 12.17 % (load).
+- Mismatch (MPC-F saving vs RB-LF on the changed series; refitted forecaster ->
+  forecaster not refitted): lagos_bandB x0.5 26.96 -> 30.30 %, x2 21.80 -> 31.69 %,
+  evening 1.0 19.87 -> 18.93 %, evening 2.0 23.69 -> 23.55 %, x2 + evening 2.0 20.43 ->
+  32.07 %. abuja_survey: 31.98 -> 30.52 %, 55.63 -> 72.86 %, 44.89 -> 47.20 %,
+  52.04 -> 48.96 %, 59.47 -> 71.61 %.
+- MPC-PF stays the cheapest strategy in every variant. The share of its saving that MPC-F
+  captures ranges from -299.82 % (lagos PV 1.1 kWp) to 98.22 % (abuja 10.24 kWh battery).
+
+**Things that looked wrong or surprising (please read)**
+1. **MPC-F loses to the rules in Lagos Band B with a 1.1 kWp array** (cost NGN 167,379
+   vs 119,335 for RB-LF, -40.26 %; -78.89 % with penalties). With little spare PV, using
+   the battery while the grid is on saves only about NGN 18/kWh (62.48 tariff against
+   44 wear), and the battery is then lower when an outage comes: the generator ran 39 h
+   (RB-LF: 1 h). The weights were chosen at 2.2 kWp and were not re-tuned. So the MPC
+   is **not robust to a much smaller PV array without re-tuning**.
+2. **Better forecasts do not always mean lower cost.** In abuja_survey a *perfect*
+   PV/load/grid forecast gave the highest MPC-F cost (154,663 vs 100,163 with ML
+   forecasts), and noise 0 % was slightly worse than 5 %. In both scenarios the
+   mismatched grid forecaster (fitted on the reference outages) did *better* than the
+   refitted one when outages became longer (abuja x2: 72.86 % vs 55.63 %). The
+   diagnostic in METHODS 7.7 shows why: the outage reserve was tuned on 2024 with the ML
+   forecaster. A more pessimistic or certain grid forecast makes the reserve demand more
+   stored energy during outages, and MPC-F then runs the generator to meet it (abuja perfect
+   forecast: 36 generator hours; with the reserve switched off, 1 hour and NGN 64,619).
+   Without the reserve, the ML-forecast MPC is far worse (abuja reference 409,933). So
+   the reserve weight is matched to the forecaster. Write-up: this belongs under RQ3/RQ4
+   as a limitation of a soft, per-hour reserve with fixed weights, not as "forecasts
+   don't matter". In Lagos, perfect forecasts did help (34.49 % vs 22.62 %).
+3. **Fridge use 1.8 and Band C in Lagos:** the cost saving stays positive (10.01 %,
+   11.09 %), but with the shedding penalty counted MPC-F is worse than RB-LF (-5.27 %,
+   -8.24 %). The penalties come from MPC-F shedding fans/lights (15.6 kWh at Band C,
+   16.6 kWh at use factor 1.8, NGN 1,000/kWh) and from 10 / 16 generator starts. These
+   happen in outages that find the battery low, because MPC-F used it while the grid was
+   on. RB-LF shed nothing.
+4. **Large percentages can come from a bad baseline.** abuja_survey with 2.56 kWh shows
+   71.76 % because RB-LF ran the generator 918 h at 30 % load (NGN 1,471,716/yr), not
+   because MPC-F is cheap (NGN 415,659). Read T4 costs next to the percentages.
+5. **Petrol price in abuja_survey is not monotonic:** at NGN 1,200 MPC-F saves only
+   25.21 % and runs the generator 42 h (15 h at reference). Cheap petrol makes the
+   generator a reasonable choice in the MILP, while the rules' cost falls too.
+6. abuja_survey with outage length x0.5 has 8.43 grid h/day, not 6, because the step-1
+   calibration cannot reach 6 h with 4 h outages (same caveat as T2b). Bands for
+   abuja_survey keep its 8 h mean outage length, which is long for Band A.
+7. Run time was 35 min, not the ~25 min I expected. The machine was busy, and the
+   gradient-boosting predictions inside each worker also use several threads.
+
+**Open questions for you (Sodiq)**
+- Should the MPC weights be re-tuned on 2024 for each sensitivity level (more honest for
+  "what an installer would set", about 70 min per scenario and setting), or kept fixed
+  (as now, which tests robustness to a wrong setting)? I kept them fixed.
+- The VOLL (critical-load penalty) sensitivity from brief section 5 is not in the
+  section-7 list, so I did not run it. Should it be added?
+- The earlier open questions (SBU baseline, per-scenario weights, generator before
+  battery, grid cap, hour 0) are still open.

@@ -39,13 +39,20 @@ def chosen_weights(scenario, strategy):
     return MPCWeights(**config.MPC_WEIGHTS[scenario][strategy])
 
 
-def make_controller(strategy, scenario, year, period, all_inputs, plant, prices, weights=None):
-    """The controller object for one run. `period` is the simulated slice of `all_inputs`."""
+def make_controller(
+    strategy, scenario, year, period, all_inputs, plant, prices, weights=None, forecaster=None
+):
+    """The controller object for one run. `period` is the simulated slice of `all_inputs`.
+
+    forecaster: what MPC-F forecasts with; default the saved one for the scenario and year
+    (the sensitivity runs pass refitted or noisy forecasters).
+    """
     if strategy in RULE_STRATEGIES:
         return RULE_STRATEGIES[strategy]()
     weights = chosen_weights(scenario, strategy) if weights is None else weights
     if strategy == "MPC-F":
-        forecaster = load_forecaster(scenario, forecast_stage(year))
+        if forecaster is None:
+            forecaster = load_forecaster(scenario, forecast_stage(year))
         source = ForecastHorizon(forecaster, all_inputs, period.index)
     elif strategy == "MPC-PF":
         source = PerfectForesight(period)
@@ -87,12 +94,28 @@ def simulate(scenario, strategy, year, weights=None):
 
     weights: MPC weights to use instead of the chosen ones (for tuning on 2024).
     """
-    plant = reference_plant()
-    prices = scenario_prices(scenario)
-    all_inputs = load_scenario(scenario)
+    return simulate_with(
+        scenario,
+        strategy,
+        year,
+        all_inputs=load_scenario(scenario),
+        plant=reference_plant(),
+        prices=scenario_prices(scenario),
+        weights=weights,
+    )
+
+
+def simulate_with(
+    scenario, strategy, year, all_inputs, plant, prices, weights=None, forecaster=None
+):
+    """Like simulate(), with the inputs (all years), plant, prices and forecaster given.
+
+    The sensitivity runs (milestone 5) use this to change one factor at a time. The MPC
+    weights are still the scenario's (chosen on 2024) unless `weights` is given.
+    """
     period = all_inputs[all_inputs.index.year == year]
     controller = make_controller(
-        strategy, scenario, year, period, all_inputs, plant, prices, weights
+        strategy, scenario, year, period, all_inputs, plant, prices, weights, forecaster
     )
     hourly = run(plant, controller, period)
     check_run(plant, hourly)

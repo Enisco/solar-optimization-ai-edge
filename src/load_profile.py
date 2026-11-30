@@ -55,9 +55,14 @@ def place_block(window_start, window_end, hours, rng):
     return overlap(start, start + hours)
 
 
-def refrigeration_kw(temp_air, open_frac):
-    """Critical load (kW) per hour. Deterministic part, before random noise."""
+def refrigeration_kw(temp_air, open_frac, use_factor=None):
+    """Critical load (kW) per hour. Deterministic part, before random noise.
+
+    use_factor: real / rated energy; default config.REFRIGERATION["use_factor"]
+    (other values for the sensitivity runs).
+    """
     r = config.REFRIGERATION
+    use_factor = r["use_factor"] if use_factor is None else use_factor
     # Normalise the door-opening effect so a standard day (weekday hours) averages 1,
     # so that `use_factor` keeps its meaning: real daily energy / rated daily energy.
     std_open = config.SHOP["close_hour"] - config.SHOP["open_hour"]
@@ -65,7 +70,7 @@ def refrigeration_kw(temp_air, open_frac):
     door = (1 + (r["open_hours_factor"] - 1) * open_frac) / norm
     total = np.zeros(len(temp_air))
     for a in r["appliances"].values():
-        mean_kw = a["count"] * a["rated_kwh_day"] / 24 * r["use_factor"]
+        mean_kw = a["count"] * a["rated_kwh_day"] / 24 * use_factor
         heat = (temp_air - a["setpoint_c"]) / (r["rated_ambient_c"] - a["setpoint_c"])
         total += mean_kw * np.clip(heat, 0, None)
     return total * door
@@ -93,10 +98,11 @@ def noncritical_day(open_h, close_h, t_day_mean, rng):
     return kw
 
 
-def generate_load(weather, seed):
+def generate_load(weather, seed, use_factor=None):
     """Hourly load for the index of `weather` (needs column temp_air).
 
-    Returns columns load_critical_kw, load_noncritical_kw, load_kw.
+    Returns columns load_critical_kw, load_noncritical_kw, load_kw. use_factor: fridge
+    use factor (default from config); the random draws do not depend on it.
     """
     rng = np.random.default_rng(seed)
     idx = weather.index
@@ -113,7 +119,7 @@ def generate_load(weather, seed):
         noncrit[rows] = noncritical_day(open_h[i], close_h[i], t_daily.loc[day], rng)
 
     noise = rng.normal(1.0, config.REFRIGERATION["hourly_noise_sd"], len(idx))
-    critical = refrigeration_kw(temp, open_frac) * np.clip(noise, 0.2, None)
+    critical = refrigeration_kw(temp, open_frac, use_factor) * np.clip(noise, 0.2, None)
     out = pd.DataFrame({"load_critical_kw": critical, "load_noncritical_kw": noncrit}, index=idx)
     out["load_kw"] = out["load_critical_kw"] + out["load_noncritical_kw"]
     return out

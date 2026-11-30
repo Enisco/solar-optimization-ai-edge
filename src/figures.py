@@ -2,6 +2,7 @@
 Sans; DejaVu Sans if neither is installed), greyscale-readable, no titles in the image.
 
 F2: example 3-day dispatch, RB-LF vs MPC-F.  F3: annual cost by scenario and strategy.
+F4: sensitivity of the MPC-F saving (milestone 5).
 """
 
 import matplotlib
@@ -67,11 +68,11 @@ def set_style():
     return font
 
 
-def new_figure(height_in, nrows=1, **kwargs):
+def new_figure(height_in, nrows=1, ncols=1, **kwargs):
     """A figure exactly FIGURE['width_in'] wide. Constrained layout fits labels and legends
     inside the canvas, so the saved PNG keeps the full width (no tight cropping)."""
     return plt.subplots(
-        nrows, 1, figsize=(FIGURE["width_in"], height_in), layout="constrained", **kwargs
+        nrows, ncols, figsize=(FIGURE["width_in"], height_in), layout="constrained", **kwargs
     )
 
 
@@ -199,3 +200,108 @@ def dispatch_figure(runs, window, scenario):
         tick.set_horizontalalignment("right")
     fig.align_ylabels(axes)
     return save(fig, "F2_dispatch_3day.png")
+
+
+# ---------------------------------------------------------------------------
+# F4: sensitivity
+# ---------------------------------------------------------------------------
+FACTOR_LABELS = {
+    "fuel_price": "Petrol price",
+    "grid_band": "Grid band (hours and tariff)",
+    "outage_length": "Mean outage length",
+    "evening_factor": "Evening outage factor",
+    "fridge_use_factor": "Fridge use factor",
+    "battery": "Battery capacity",
+    "pv": "PV size",
+    "forecast_quality": "Forecasts of PV and load",
+    "outage_model_mismatch": "Outage-model mismatch",
+}
+
+
+def sensitivity_rows(t4):
+    """Figure rows, top to bottom: a header per factor, then its non-reference levels
+    (the union over scenarios, in table order; a level that is one scenario's reference,
+    e.g. Band B in lagos_bandB, is drawn from its reference row). Returns a list of
+    (factor, level or None)."""
+    rows = []
+    for factor in FACTOR_LABELS:
+        rows.append((factor, None))
+        levels = t4.loc[(t4["factor"] == factor) & ~t4["is_reference"], "level"]
+        # The "(refitted)" twin of a mismatch case is drawn as the bar of that case.
+        levels = [lv for lv in dict.fromkeys(levels) if not lv.endswith("(refitted)")]
+        if factor == "grid_band":
+            levels = sorted(levels)  # Band A, B, C
+        rows += [(factor, level) for level in levels]
+    return rows
+
+
+# Markers of F4 (presentation only).
+PENALTY_DOT = {"marker": "o", "markersize": 2, "color": "0.0", "linestyle": ""}
+MISMATCH_DIAMOND = {
+    "marker": "D",
+    "markersize": 3,
+    "markerfacecolor": "white",
+    "markeredgecolor": "0.0",
+    "markeredgewidth": 0.6,
+    "linestyle": "",
+}
+BAR = {"facecolor": STYLE["MPC-F"]["fill"], "edgecolor": "0.0", "linewidth": 0.3}
+REFERENCE_LINE = {"color": "0.3", "linestyle": "--", "linewidth": 0.6}
+
+
+def sensitivity_panel(ax, part, rows):
+    """Bars and markers of one scenario (see sensitivity_figure)."""
+    ref = part[part["is_reference"]].iloc[0]["mpc_f_saving_vs_rb_lf_pct"]
+    ax.axvline(ref, **REFERENCE_LINE)
+    for i, (factor, level) in enumerate(rows):
+        if level is None:  # factor header row
+            continue
+        match = part[(part["factor"] == factor) & (part["level"] == level)]
+        if match.empty:
+            continue
+        r = match.iloc[0]
+        refitted = r.get("mpc_f_refitted_saving_vs_rb_lf_pct", np.nan)
+        if np.isnan(refitted):
+            ax.barh(i, r["mpc_f_saving_vs_rb_lf_pct"], 0.7, **BAR)
+            ax.plot(r["mpc_f_saving_vs_rb_lf_with_penalties_pct"], i, **PENALTY_DOT)
+        else:  # mismatch row: bar = refitted forecaster, diamond = not refitted
+            ax.barh(i, refitted, 0.7, **BAR)
+            ax.plot(r["mpc_f_saving_vs_rb_lf_pct"], i, **MISMATCH_DIAMOND)
+    ax.axvline(0, color="0.0", linewidth=0.5)
+    ax.grid(axis="x", color="0.9", linewidth=0.5)
+    ax.grid(axis="y", visible=False)
+    ax.tick_params(axis="y", length=0)
+
+
+def sensitivity_figure(t4, scenarios):
+    """One panel per scenario: MPC-F saving vs RB-LF (%) for every factor level (bars),
+    the saving once penalties are counted (dots) and, for the mismatch test, the saving
+    with the grid forecaster fitted on the reference outage series (hollow diamonds; the
+    bar then shows the refitted forecaster). Dashed line: the reference set-up."""
+    rows = sensitivity_rows(t4)
+    fig, axes = new_figure(4.9, ncols=len(scenarios), sharey=True)
+    axes = np.atleast_1d(axes)
+    for ax, scenario in zip(axes, scenarios, strict=True):
+        sensitivity_panel(ax, t4[t4["scenario"] == scenario], rows)
+        name = SCENARIO_LABELS[scenario].replace(chr(10), " ")
+        ax.set_xlabel(f"{name}: MPC-F saving vs RB-LF (%)")
+    labels = [FACTOR_LABELS[f] if lv is None else "   " + lv.replace("_", " ") for f, lv in rows]
+    axes[0].set_yticks(np.arange(len(rows)), labels)
+    for tick, (_, level) in zip(axes[0].get_yticklabels(), rows, strict=True):
+        if level is None:
+            tick.set_fontweight("bold")
+    axes[0].set_ylim(len(rows) - 0.4, -0.6)
+    handles = [
+        plt.Rectangle((0, 0), 1, 1, **BAR),
+        plt.Line2D([], [], **PENALTY_DOT),
+        plt.Line2D([], [], **MISMATCH_DIAMOND),
+        plt.Line2D([], [], **REFERENCE_LINE),
+    ]
+    labels = [
+        "saving on operating cost",
+        "saving on cost + penalties",
+        "mismatch: grid forecaster not refitted",
+        "reference set-up",
+    ]
+    fig.legend(handles, labels, loc="outside upper center", ncols=4, fontsize=6)
+    return save(fig, "F4_sensitivity.png")

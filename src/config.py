@@ -4,6 +4,7 @@ Rule: no other module contains magic numbers. Each value has a source (URL or
 document) or is labelled ASSUMPTION. Values still being checked are labelled VERIFY.
 """
 
+import math
 from pathlib import Path
 
 # ---------------------------------------------------------------------------
@@ -483,6 +484,38 @@ MPC_WEIGHTS = {
         "MPC-PF": {**_PF, "terminal_factor": 2.0},
     },
 }
+
+# ---------------------------------------------------------------------------
+# Sensitivity analysis (brief, section 7; milestone 5, RQ3)
+# One factor at a time, on two representative scenarios, whole 2025 test year. Every
+# other parameter stays at its reference value. The MPC weights stay the ones chosen on
+# 2024 for the scenario (config.MPC_WEIGHTS); nothing is re-tuned, nothing chosen on 2025.
+# ---------------------------------------------------------------------------
+SENSITIVITY = {
+    # lagos_bandB: a NERC Band B customer (cheap grid, ~16 h/day, short outages), where the
+    # MPC saving was smallest after penalties. abuja_survey: the survey reality (6 h/day,
+    # long outages), where the generator matters. Choice of the two: ASSUMPTION (design).
+    "scenarios": ["lagos_bandB", "abuja_survey"],
+    # Grid band levels: NERC minimum hours (config.NERC_BAND_HOURS) with that band's
+    # tariff for the site (config.TARIFF_NGN_PER_KWH); the scenario's mean outage length
+    # is kept. Bands D and E are left out (ASSUMPTION: keeps the run time reasonable).
+    "grid_bands": ["A", "B", "C"],
+    # Forecast quality: the ML forecasts of PV and load are replaced by actual + Gaussian
+    # noise, sd = level x scale (scale: kWp for PV, daylight hours only; the 2021-2024
+    # mean of each load component for load). The same sd at every lead. P(grid on) stays
+    # the Markov forecast, except in the "perfect" level. Levels: ASSUMPTION (chosen to
+    # bracket the ML errors of T2: PV nMAE about 5-6 % of kWp, load nMAE about 12 %).
+    "forecast_noise_levels": [0.0, 0.05, 0.10, 0.20],
+    # Seed of the forecast noise: SEED + offset + level number (other offsets: step 1
+    # uses +100, the T2b mismatch test +200).
+    "noise_seed_offset": 300,
+    # Mean of |N(0, 1)| = sqrt(2/pi); used only to report the expected nMAE of a level.
+    "abs_normal_mean": math.sqrt(2 / math.pi),
+}
+# Battery size levels keep the reference power limits (2.5 kW charge/discharge, inverter
+# limited) and the same wear cost per kWh discharged (price assumed proportional to
+# capacity, e.g. two 5.12 kWh units for 10.24 kWh). ASSUMPTION: no datasheet for a
+# 2.56 kWh unit of the same family was checked.
 
 # ---------------------------------------------------------------------------
 # Report figure format (brief, section 10). Presentation settings, not model inputs.
