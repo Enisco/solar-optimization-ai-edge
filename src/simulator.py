@@ -234,7 +234,9 @@ def simulate_hour(plant, sp, energy_kwh, pv_kw, load_c_kw, load_n_kw, grid_on):
     # 7. Still short: shed non-critical first, then record unmet critical load.
     forced_shed = min(max(deficit, 0.0), load_n_kw - planned_shed)
     deficit -= forced_shed
-    unmet_critical = max(deficit, 0.0)
+    # A leftover below the tolerance is floating-point noise (e.g. a battery planned down
+    # to exactly SOC min), not lost load; it stays in the balance residual (< 1e-6).
+    unmet_critical = deficit if deficit > tol else 0.0
 
     charge = pv_to_batt + grid_to_batt + gen_to_batt
     energy_end = energy_kwh + plant.eta_charge * charge - batt_out / plant.eta_discharge

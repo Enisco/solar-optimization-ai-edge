@@ -9,3 +9,5 @@ data/processed/
 results/hourly/
 # Fitted forecasters (joblib), rebuilt by python -m src.run_forecasts
 results/models/
+# MPC solve logs, rebuilt by python -m src.run_mpc
+results/mpc/solve_logs/

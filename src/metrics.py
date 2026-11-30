@@ -98,7 +98,8 @@ def add_savings(table, references=("RB-LF", "RB-CC"), bound="MPC-PF"):
 
     saving_vs_<ref>_pct: % saving of each strategy against each rule-based reference.
     pf_saving_captured_pct: share of the perfect-foresight saving against RB-LF that each
-    strategy captures; empty until MPC-PF exists (milestone 4).
+    strategy captures; empty until MPC-PF exists, and empty where MPC-PF is not cheaper
+    than RB-LF (then there is no saving to capture).
     """
     table = table.copy()
     cost = table["cost_total_ngn"]
@@ -112,7 +113,9 @@ def add_savings(table, references=("RB-LF", "RB-CC"), bound="MPC-PF"):
     if bound in strategies:
         base = cost.xs("RB-LF", level="strategy").reindex(scenarios).to_numpy()
         pf = cost.xs(bound, level="strategy").reindex(scenarios).to_numpy()
-        table["pf_saving_captured_pct"] = 100 * (base - cost.to_numpy()) / (base - pf)
+        possible = base - pf
+        possible = np.where(possible > 0, possible, np.nan)
+        table["pf_saving_captured_pct"] = 100 * (base - cost.to_numpy()) / possible
     return table
 
 

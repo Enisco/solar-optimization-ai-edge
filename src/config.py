@@ -419,3 +419,67 @@ OUTAGE_MISMATCH = {
     # Seed of the alternative series: SEED + offset + scenario number (step 1 uses +100).
     "seed_offset": 200,
 }
+
+# ---------------------------------------------------------------------------
+# Model predictive control (brief, sections 6.4 and 6.5; milestone 4)
+# Horizon: hour 0 (measured now) + the 24 forecast hours of config.FORECAST, so the MILP
+# has 25 one-hour steps. MPC-PF: hour 0 + 47 actual future hours (48 steps).
+# ---------------------------------------------------------------------------
+MPC = {
+    "pf_horizon_h": 48,  # brief 6.5
+    # HiGHS through Pyomo (appsi_highs), brief 6.4.
+    "solver": {"threads": 1, "mip_rel_gap": 0.01, "time_limit_s": 10.0},
+    # Settings tried on the whole 2024 validation year (src/tune_mpc.py), every
+    # combination; the one with the lowest 2024 cost + penalties is kept (MPC_WEIGHTS).
+    # reserve_penalty: NGN per kWh below the outage reserve, per hour (0 = no reserve).
+    # reserve_hours: N, how many hours ahead the reserve looks.
+    # terminal_factor: value of a kWh left in the battery at the end of the horizon, as a
+    # multiple of the scenario's grid tariff. The ranges are design choices (ASSUMPTION).
+    "tuning_grid": {
+        "reserve_penalty_ngn_per_kwh": [0.0, 100.0, 300.0, 1000.0, 3000.0],
+        "reserve_hours": [4, 12],
+        "terminal_factor": [1.0, 2.0, 4.0],
+    },
+    # MPC-PF knows the future, so it needs no outage reserve; only its terminal factor is
+    # chosen on 2024 (same candidate values).
+    "pf_reserve_penalty_ngn_per_kwh": 0.0,
+}
+
+# MPC weights chosen on 2024 by `python -m src.tune_mpc` (lowest 2024 cost + penalties;
+# all runs in results/mpc/tuning_2024.csv). Chosen per scenario: an installer would set
+# them per site. Never chosen on 2025. On a tie the first candidate in grid order is kept.
+_PF = {"reserve_penalty_ngn_per_kwh": 0.0, "reserve_hours": 4}
+MPC_WEIGHTS = {
+    "lagos_bandA": {
+        "MPC-F": {
+            "reserve_penalty_ngn_per_kwh": 300.0,
+            "reserve_hours": 12,
+            "terminal_factor": 2.0,
+        },
+        "MPC-PF": {**_PF, "terminal_factor": 1.0},
+    },
+    "lagos_bandB": {
+        "MPC-F": {
+            "reserve_penalty_ngn_per_kwh": 1000.0,
+            "reserve_hours": 12,
+            "terminal_factor": 2.0,
+        },
+        "MPC-PF": {**_PF, "terminal_factor": 1.0},
+    },
+    "abuja_bandB": {
+        "MPC-F": {
+            "reserve_penalty_ngn_per_kwh": 100.0,
+            "reserve_hours": 12,
+            "terminal_factor": 1.0,
+        },
+        "MPC-PF": {**_PF, "terminal_factor": 1.0},
+    },
+    "abuja_survey": {
+        "MPC-F": {
+            "reserve_penalty_ngn_per_kwh": 300.0,
+            "reserve_hours": 12,
+            "terminal_factor": 2.0,
+        },
+        "MPC-PF": {**_PF, "terminal_factor": 2.0},
+    },
+}

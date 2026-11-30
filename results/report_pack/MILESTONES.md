@@ -184,3 +184,100 @@ grid 5 kB per scenario.
 - Do you want the PV forecast evaluated over all hours (nights included) as well? I used
   daylight hours only, which is stricter; including the nights would make every method
   look about twice as good in MAE.
+
+## Milestone 4: MPC-F and MPC-PF, main results (T3, F2, F3)
+
+**What was built**
+- The proposed controller **MPC-F** (`src/mpc.py`). Every hour it plans the next 24 hours
+  with a small optimisation model (a MILP, solved by HiGHS through Pyomo). It uses the
+  forecasts from milestone 3 for PV, load and the chance the grid is on, keeps an
+  "outage reserve" in the battery for the critical load, and then carries out only the
+  first hour of the plan. The model is written out in METHODS section 6.2.
+- The upper bound **MPC-PF**: the same model, but it knows the actual future for 48 hours.
+- Both run through **the same plant simulator** as the rule-based controllers. If the
+  solver ever fails, that hour falls back to RB-LF, and the fallback is logged. This
+  never happened in 2024 or 2025.
+- **Weights chosen on 2024 only** (`src/tune_mpc.py`): reserve penalty, reserve look-ahead
+  and the value of energy left in the battery at the end of the plan, chosen per scenario
+  (METHODS 6.4). 2025 was not used for any choice.
+- `src/run_mpc.py` runs the 4 scenarios x 4 strategies for 2025 in parallel (about 3 min)
+  and writes table **T3**, figure **F2** (3-day example) and **F3** (annual cost).
+- 11 new tests (72 in total, all passing; 10 for the MPC, 1 for the simulator fix), including the required "MPC returns a
+  feasible plan on a toy day". Others check that the first planned hour is exactly what
+  the simulator then does, the fallback to RB-LF, and that forecasts line up with the
+  right hours.
+
+**Key numbers, 2025 test year (simulated, not measured)**
+
+| Scenario | RB-LF cost | RB-CC cost | MPC-F cost | MPC-PF cost | MPC-F saving vs RB-LF | Share of PF saving captured |
+|---|---|---|---|---|---|---|
+| lagos_bandA | 290,259 | 290,259 | 118,443 | 101,205 | 59.19 % | 90.88 % |
+| lagos_bandB | 102,947 | 102,947 | 79,663 | 63,363 | 22.62 % | 58.82 % |
+| abuja_bandB | 100,519 | 100,519 | 66,678 | 58,190 | 33.67 % | 79.95 % |
+| abuja_survey | 195,745 | 204,698 | 100,163 | 63,281 | 48.83 % (51.07 % vs RB-CC) | 72.16 % |
+
+(NGN per year; cost = grid + fuel + battery wear.)
+- Unmet critical load is **0 kWh in all 16 runs**.
+- MPC-F sheds some non-critical load (fans and lights): 10.48 kWh in `lagos_bandB` and
+  19.73 kWh in `abuja_survey` (0.11-0.13 kWh elsewhere). If the penalty for that is
+  added (NGN 1,000/kWh), the MPC-F saving vs RB-LF becomes 59.02 % (lagos_bandA),
+  **11.08 %** (lagos_bandB), 32.94 % (abuja_bandB) and 39.15 % (abuja_survey).
+- In `abuja_survey`, MPC-F's generator runs 15 h (58 h for RB-LF) and burns 18.74 L
+  (54.52 L). Average loading is 77.0 % (RB-LF 30.0 %), and no run hours are below 50 %
+  load (RB-LF 100 %). CO2 falls from 126.5 to 43.5 kg.
+- The solver takes 11.5 ms (MPC-F) / 14.5 ms (MPC-PF) per hour at the median and 17.4-22.0
+  ms at p95. The slowest solve was 193.4 ms (limit 10 s), with 0 fallbacks and 0
+  non-optimal solves. These timings come
+  from the parallel laptop run; the edge benchmark is milestone 6.
+
+**Things that looked wrong or surprising (please read)**
+1. **The saving is large even in Band A (59 %), which is not what the brief expected.**
+   It comes mostly from **using the solar power that the rule-based controllers throw away**,
+   not from handling outages. The rules charge the battery from the grid to 100 % at night,
+   so 47-57 % of the PV is curtailed. MPC-F runs the shop from the battery while the grid is
+   on and lets the sun refill it. Curtailment falls to 11-27 % and the renewable fraction
+   rises from 0.47 to 0.90 in Lagos Band A. In Band A grid power costs NGN 209.50/kWh,
+   against NGN 44 battery wear, so this is worth a lot. **Be careful in the write-up:** the
+   baselines are "grid-first" installer settings. Many hybrid inverters also offer a
+   "solar/battery first" (SBU) mode. A baseline like that would capture part of this
+   saving without any forecasting. The milestone-2 probe showed that a naive battery-first
+   rule can also go badly wrong (it cost more in Band A because the generator then ran
+   336 h). So the honest claim is: "MPC beats the grid-first rules mainly through PV
+   self-consumption, and the forecasts let it do this without running out of battery
+   before outages." Adding an SBU-type baseline would change the decided scope, so I did
+   not do it. Please decide (see open questions).
+2. **The battery is used much harder.** MPC-F cycles it 214-232 equivalent full cycles a
+   year, against 50-98 for the rules (210 in `abuja_survey`). The wear cost (NGN 44/kWh,
+   from the 6000-cycle rating) is already inside the cost, so battery wear is 43,620-47,214
+   NGN/yr instead of 10,127-19,998. Calendar ageing is not modelled, and at this rate the
+   16 MWh warranty throughput would last about 16 years.
+3. **Under Band B, MPC-F sometimes starts the generator where the rules never do.** It runs
+   the battery low while the grid is on, and an unexpected outage then forces a start: 8 h
+   and 8.82 L in Lagos Band B, 4 h in Abuja Band B, 2 h in Lagos Band A. Some of these were
+   emergency starts by the simulator (fallback hours 1 / 2 / 3). This is the price of
+   using the battery without knowing exactly when the grid will go off. MPC-PF never needs
+   it.
+4. **The MILP sometimes prefers a tiny planned shortfall of critical load to starting the
+   generator.** About 0.006 kWh at NGN 10,000/kWh costs about NGN 60, while one generator
+   hour at minimum load costs about NGN 1,400. The simulator's emergency start then covered
+   it (once, MPC-PF in `abuja_survey`). So no critical load was lost, but the critical-load
+   penalty (an ASSUMPTION) is what the model trades off against the generator. This is
+   worth a sensitivity run in milestone 5.
+5. **The reserve can work against itself during an outage.** While the grid is off, the
+   forecaster says it will probably stay off, so the reserve keeps asking for 12 hours of
+   freezer energy. A high reserve penalty then makes the MPC run the generator to protect
+   the battery. On 2024 the highest penalty (3,000) never won, and the chosen penalties are
+   100-1,000. This follows the brief's recommended form and is documented in METHODS 6.2.
+6. **One fix to the simulator:** float rounding of about 1e-16 kW was counted as "hours
+   with unmet critical load" (4-7 h for MPC-PF). Leftovers below the 1e-9 kW tolerance are
+   now treated as noise. The rule-based results did not change.
+7. MPC-PF captures the "possible" saving, but it is not a strict optimum. It is itself a
+   rolling 48 h plan with a 1 % MIP gap and a terminal value.
+
+**Open questions for you (Sodiq)**
+- Should a "solar/battery first" (SBU) rule be added as a third baseline? It would make the
+  RQ2 comparison fairer (item 1). It is a scope change, so I did not add it.
+- The MPC weights are chosen per scenario (an installer would set them per site). Is that
+  acceptable, or do you prefer one setting for all scenarios?
+- The milestone-2 questions (generator before battery, grid cap, hour 0 known exactly) are
+  still open. The MPC relies on the grid cap.

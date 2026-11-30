@@ -341,3 +341,162 @@ Caveat: in `abuja_survey` with outage length x0.5 (4 h), the calibration of step
 reach 6 grid hours per day (the hourly failure probability would have to exceed 1 in some
 hours); the generated 2025 series has 8.35 h/day. That case therefore also changes the
 supply level, not only the outage length.
+
+## 6. Model predictive control (milestone 4, RQ2)
+
+Code: `src/mpc.py` (MILP, controller, horizon sources), `src/experiments.py` (one strategy x
+scenario x year through the shared simulator), `src/tune_mpc.py` (weights chosen on 2024),
+`src/run_mpc.py` (2025 main runs, T3, F2, F3), `src/figures.py` (report figure style).
+Parameters: `config.MPC` and `config.MPC_WEIGHTS`.
+
+### 6.1 Receding horizon
+
+Every hour t the controller solves a MILP over a horizon of one-hour steps k = 0 .. H-1
+and applies only step 0 (brief 6.4).
+
+- **MPC-F:** step 0 is the hour being decided, with the *measured* PV, critical and
+  non-critical load and grid state (0/1) from the Observation (section 4.1, "perfect
+  nowcast"). Steps 1 .. 24 are the milestone-3 forecasts issued at t: PV, critical load,
+  non-critical load and P(grid on) = pi. So H = 25 (the "24 h horizon" of the brief is the
+  24 forecast hours after the current one).
+- **MPC-PF:** the same MILP; steps 1 .. 47 hold the *actual* PV, loads and grid state
+  (pi = 0 or 1); H = 48 (brief 6.5).
+- Horizons stop at the end of the simulated year: no data from the next year is used
+  (2024 runs never see 2025). Near the year end the horizon gets shorter. For the last 23
+  hours of 2025 no new forecast can be issued (the forecaster needs the 24 hours after the
+  issue hour to exist in the data frame), so the forecast issued at 2025-12-30 23:00 is
+  reused for its remaining hours (stale but issued in the past: no leakage).
+- Forecasters: for 2024 (tuning) the "validation" fits (2021-2023); for 2025 the "final"
+  fits (2021-2024). The forecasts of a whole year are computed up front with the batch
+  method `predict_matrix`, which the milestone-3 test shows to equal the hourly
+  `forecast()` call that only sees data up to the issue hour.
+
+### 6.2 MILP as implemented
+
+Sets and data, for each step k: PV[k], Lc[k], Ln[k] (kW, = kWh per step), pi[k]. Plant
+(section 3): Emin = 0.512 kWh, Emax = 5.12 kWh, eta_c = eta_d = 0.95, Cmax = Dmax = 2.5 kW,
+Cac = 2.5 kW (AC charging), Gmax = 3.0 kW, Ygen = 2.2 kW, m = 0.30, fuel F0 = 0.338 L/h per
+rated kW and F1 = 0.299 L/kWh. e0 = stored energy now (clipped to [Emin, Emax] against
+float noise); u_prev = 1 if the generator ran last hour.
+
+Variables (k = 0 .. H-1; all continuous ones >= 0): q curtailed PV; g grid import;
+p generator output; u generator on (binary); s generator start (binary); d battery
+discharge; c_pv, c_g, c_u battery charging from PV, grid and generator; w generator output
+dumped (forced by the minimum load); r non-critical shed; x unmet critical; z reserve
+shortfall; e[0 .. H] stored energy, Emin <= e <= Emax.
+
+Constraints, every k:
+
+    PV[k] - q + g + p + d = Lc[k] + Ln[k] - r - x + c_pv + c_g + c_u + w     (balance)
+    e[0] = e0;   e[k+1] = e[k] + eta_c (c_pv + c_g + c_u) - d / eta_d       (battery)
+    g <= Gmax * pi[k]                                       (grid under uncertainty)
+    m Ygen u <= p <= Ygen u;   s[k] >= u[k] - u[k-1]  (u[-1] = u_prev)      (generator)
+    c_pv + c_g + c_u <= Cmax;   c_g + c_u <= Cac;   d <= Dmax               (power limits)
+    q <= PV[k];  c_pv <= PV[k] - q;  c_g <= g;  c_u + w <= p                 (flow labels)
+    r <= Ln[k];  x <= Lc[k]
+    e[k+1] >= Emin + R[k] - z                                    (soft outage reserve)
+
+Outage reserve (the brief's recommended form, made soft):
+
+    R[k] = min( Emax - Emin,  (1/eta_d) * sum_{j=k+1}^{min(k+N, H-1)} Lc[j] (1 - pi[j]) )
+
+i.e. the critical energy needed, at the end of step k, for the outage hours expected in
+the next N hours; hours beyond the horizon are not counted.
+
+Objective (NGN):
+
+    min  sum_k [ c_grid g + c_fuel (F0 Ygen u + F1 p) + c_start s + c_wear d
+                 + VOLL_c x + VOLL_n r + c_res z ]  -  v_term e[H]
+
+with c_grid the scenario tariff, c_fuel NGN 1,596.25/L, c_start NGN 200, c_wear NGN 44.16
+per kWh discharged, VOLL_c NGN 10,000/kWh, VOLL_n NGN 1,000/kWh (section 3), c_res the
+reserve penalty and v_term = terminal factor x c_grid (both chosen on 2024, 6.4).
+
+Notes on the formulation:
+- The three charging flows are separate only so that the plan can be turned into the
+  simulator's setpoints. No binary is used to forbid charging and discharging in the same
+  hour: doing both only loses energy and adds wear, and surplus can be curtailed (q) or
+  dumped (w) at no cost, so it is never optimal.
+- `g <= Gmax * pi` is the brief's "expected availability" form. For pi between 0 and 1 it
+  lets the plan count on a fraction of the grid in every uncertain hour, which is
+  optimistic for long outages; the reserve and the terminal value counter this.
+- With N hours of high outage probability ahead the reserve also binds *during* an
+  outage (pi stays low after the grid has gone off), so a large reserve penalty makes the
+  MPC run the generator to protect the battery instead of using it. This is why the
+  penalty is a tuned weight with 0 among the candidates (6.4).
+- MPC-PF has no reserve (penalty 0): with perfect foresight it is not needed.
+
+### 6.3 From plan to setpoints, solver and fallback
+
+Step 0 of the solved plan becomes the simulator Setpoints: `gen_on = u[0]`,
+`grid_charge_kw = c_g[0]`, `gen_charge_kw = c_u[0]`, `shed_noncritical_kw = r[0]`,
+`charge_soc_target = 1.0`, and, when the grid is on, `grid_import_max_kw = g[0]` (the
+battery then covers the load that the capped grid does not; section 4.2). Because step 0
+uses the measured values, the simulated hour equals the planned hour 0 (tested); the grid
+backup step of the simulator only acts if a plan is numerically off.
+
+Solver: HiGHS 1.16 (highspy) through Pyomo 6.11 `appsi` (`appsi_highs`), `threads = 1`,
+`mip_rel_gap = 0.01`, `time_limit = 10 s` per solve. The Pyomo model is built once per
+horizon length with mutable parameters and re-solved every hour (persistent interface).
+If a solve returns no feasible solution (or errors), the hour falls back to RB-LF; a
+solve stopped by the time limit with a feasible solution uses that solution. Every solve
+is logged (status, objective, MIP gap, wall time, fallback) in
+`results/mpc/solve_logs/` (not in git); the counts are in T3.
+
+### 6.4 Choosing the weights on 2024 (never 2025)
+
+`python -m src.tune_mpc` simulates the **whole 2024 validation year** for every scenario
+with every combination of `config.MPC["tuning_grid"]` (design-choice ranges, ASSUMPTION):
+reserve penalty {0, 100, 300, 1,000, 3,000} NGN per kWh below the reserve per hour;
+reserve look-ahead N {4, 12} h (irrelevant when the penalty is 0); terminal factor
+{1, 2, 4} x grid tariff. That is 27 MPC-F runs per scenario. MPC-PF runs only the three
+terminal factors (no reserve). MPC-F uses the forecasters fitted on 2021-2023. Score:
+operating cost + all penalties (unmet critical, shed non-critical, starts) of the 2024
+simulation; lowest wins, the first in grid order on a tie (terminal factors 2 and 4 often
+tie). Weights are chosen **per scenario**, as an installer would set them per site. All
+120 runs: `results/mpc/tuning_2024.csv`; winners copied into `config.MPC_WEIGHTS`.
+
+| Scenario | MPC-F reserve penalty (NGN/kWh/h) | N (h) | Terminal factor | v_term (NGN/kWh) | MPC-PF terminal factor | 2024 cost + penalties MPC-F / RB-LF (NGN) |
+|---|---|---|---|---|---|---|
+| lagos_bandA | 300 | 12 | 2 | 419.00 | 1 | 124,936 / 293,569 |
+| lagos_bandB | 1,000 | 12 | 2 | 124.96 | 1 | 96,290 / 107,198 |
+| abuja_bandB | 100 | 12 | 1 | 63.35 | 1 | 64,508 / 98,178 |
+| abuja_survey | 300 | 12 | 2 | 126.70 | 2 | 124,215 / 219,505 |
+
+N = 12 h won everywhere a reserve was used. The largest penalty (3,000) never won: it
+makes the controller run the generator during outages to keep the battery above the
+reserve (6.2). No 2024 tuning run needed a fallback; the slowest 2024 run had a p95 solve
+time of 23.7 ms.
+
+### 6.5 Main runs (2025) and outputs
+
+`python -m src.run_mpc`: 4 scenarios x 4 strategies for 2025, all through
+`simulator.run` with the same inputs and prices; the 16 runs are spread over the CPU cores
+with `multiprocessing` (HiGHS itself single-threaded). About 3 minutes on the development
+laptop (8 cores). Every run passes `check_run` (energy balance < 1e-6 kWh every hour, SOC
+within bounds).
+
+- **T3** `results/report_pack/tables/T3_annual_results.csv`: section-8 metrics per scenario
+  and strategy, savings vs RB-LF and RB-CC, share of the perfect-foresight saving
+  captured = (RB-LF cost - cost) / (RB-LF cost - MPC-PF cost) x 100 (empty when MPC-PF is
+  not cheaper than RB-LF), penalties and cost + penalties, solver statistics (solve time
+  p50/p95/max, non-optimal solves, fallbacks). The solve times come from the parallel run;
+  the single-process edge benchmark is milestone 6. Full metric set:
+  `results/annual_results_2025.csv`.
+- **F2** `figures/F2_dispatch_3day.png`: RB-LF vs MPC-F in `abuja_survey` (the scenario where
+  the generator matters), panels SOC, grid import, generator output, unmet critical load,
+  grid-off hours shaded. The window is chosen by a fixed rule, not by eye: the 3 calendar
+  days of 2025 with the most RB-LF generator hours (earliest on a tie): 10-12 September 2025.
+- **F3** `figures/F3_annual_cost.png`: annual operating cost by scenario and strategy; MPC
+  bars are labelled with the cost change vs RB-LF.
+- Figure style (`src/figures.py`): PNG, 300 dpi, 6.3 in wide, Arial (found on the
+  development Mac; the code falls back to Liberation Sans, then DejaVu Sans, and prints the
+  font used), greys and hatching only, no titles.
+
+### 6.6 Simulator change in this milestone
+
+A deficit left after step 7 that is below the numerical tolerance (1e-9 kW,
+`config.SIMULATION["deficit_tolerance_kw"]`) is now treated as rounding noise, not unmet
+critical load. Before, MPC-PF (which plans the battery down to exactly SOC min) showed 4-7
+"hours with unmet critical load" of 1e-17 to 2e-15 kW. The noise stays in the balance
+residual (< 1e-6 kWh). The rule-based results did not change (maximum difference 0.0).

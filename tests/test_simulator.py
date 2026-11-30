@@ -213,3 +213,14 @@ def test_default_cap_keeps_grid_first_order():
             b = simulate_hour(PLANT, capped, *args)
             assert a == b
             assert a["grid_backup_kw"] == 0.0
+
+
+def test_rounding_noise_is_not_unmet_load():
+    """A deficit of 1e-15 kW left by float rounding is not counted as unmet critical load."""
+    e_min = PLANT.e_min
+    # Battery exactly at SOC min plus what it needs for the load, minus a hair of rounding.
+    load = 0.2
+    energy = e_min + load / PLANT.eta_discharge - 1e-16
+    row = simulate_hour(PLANT, Setpoints(grid_import_max_kw=0.0), energy, 0.0, load, 0.0, False)
+    assert row["unmet_critical_kw"] == 0.0
+    assert abs(row["balance_residual_kw"]) < TOL
