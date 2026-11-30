@@ -1,0 +1,43 @@
+{
+  "label": "laptop",
+  "scenario": "lagos_bandB",
+  "strategy": "RB-LF",
+  "period_start": "2025-01-01 00:00:00+01:00",
+  "hours": 8760,
+  "decide_ms_p50": 0.0007500057108700275,
+  "decide_ms_p95": 0.0008330098353326321,
+  "decide_ms_max": 0.01200000406242907,
+  "first_decide_ms": 0.00866700429469347,
+  "setup_ms": 0.009625000529922545,
+  "rss_after_imports_mb": 185.671875,
+  "rss_after_setup_mb": 209.015625,
+  "rss_peak_mb": 219.984375,
+  "max_rss_os_mb": 221.296875,
+  "library_threads": 1,
+  "solver_threads": 1,
+  "wall_s": 0.3949689169967314,
+  "cost_total_ngn": 102946.8639647591,
+  "cost_plus_penalties_ngn": 102946.8639647591,
+  "unmet_critical_kwh": 0.0,
+  "shed_noncritical_kwh": 0.0,
+  "gen_hours": 0,
+  "machine": {
+    "cpu": "Apple M1 Pro",
+    "machine": "arm64",
+    "logical_cpus": 8,
+    "memory_gb": 16.0,
+    "os": "macOS-26.4.1-arm64-arm-64bit-Mach-O",
+    "python": "3.13.18",
+    "packages": {
+      "numpy": "2.5.5",
+      "pandas": "3.1.1",
+      "scikit-learn": "1.9.1",
+      "scipy": "1.18.1",
+      "joblib": "1.6.0",
+      "threadpoolctl": "3.8.0",
+      "pyomo": "6.11.0",
+      "highspy": "1.16.0",
+      "psutil": "7.2.2"
+    }
+  }
+}

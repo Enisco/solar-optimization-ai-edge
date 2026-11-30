@@ -1,0 +1,5 @@
+{
+  "ran": false,
+  "message": "Docker is installed but its daemon is not running (Cannot connect to the Docker daemon at unix:///Users/enisco/.docker/run/docker.sock. Is the docker daemon running?)",
+  "command": "docker run --rm --platform linux/arm64 --cpus=1 --memory=1g -e OMP_NUM_THREADS=1 -e OPENBLAS_NUM_THREADS=1 -e MKL_NUM_THREADS=1 -e VECLIB_MAXIMUM_THREADS=1 -v /Users/enisco/Documents/Projects/solar-optimization-ai-edge:/work -w /work python:3.13-slim sh -c pip install --quiet --root-user-action=ignore numpy==2.5.5 pandas==3.1.1 scikit-learn==1.9.1 scipy==1.18.1 joblib==1.6.0 threadpoolctl==3.8.0 pyomo==6.11.0 highspy==1.16.0 psutil==7.2.2 && python -m src.edge_benchmark --scenario abuja_survey --strategy MPC-F --label docker --start '2025-07-01 00:00' --hours 336"
+}

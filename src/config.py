@@ -526,3 +526,37 @@ REPORT_FIGURE = {
     "font_size": 7,  # pt; readable at 100 % in a 6.3 in Word column (ASSUMPTION, style)
     "fonts": ["Arial", "Liberation Sans", "DejaVu Sans"],  # preference order (brief, 10)
 }
+
+# ---------------------------------------------------------------------------
+# Edge benchmark (brief, section 6.7; milestone 6, RQ4)
+# Every strategy runs the whole 2025 test year in its own fresh process, one run after
+# the other (never in parallel), with one thread for HiGHS (MPC["solver"]["threads"]) and
+# for the numerical libraries. Timings are from the development laptop, not a Raspberry Pi.
+# ---------------------------------------------------------------------------
+EDGE_BENCHMARK = {
+    "dir": RESULTS_DIR / "edge",
+    # Environment variables that cap the thread pools of numpy / scikit-learn (OpenMP,
+    # OpenBLAS, MKL, Apple Accelerate) at one thread.
+    "thread_env": [
+        "OMP_NUM_THREADS",
+        "OPENBLAS_NUM_THREADS",
+        "MKL_NUM_THREADS",
+        "VECLIB_MAXIMUM_THREADS",
+    ],
+    "threads": 1,  # brief 6.7: single thread
+    # Container run (brief 6.7): a Raspberry Pi-like budget of one CPU and 1 GB of memory
+    # in the official Python image (arm64 on Apple Silicon, like a Raspberry Pi 4/5).
+    "docker": {
+        "image": "python:3.13-slim",
+        "platform": "linux/arm64",
+        "cpus": 1,
+        "memory": "1g",
+        # Two-week window: abuja_survey (the hardest scenario: long outages, generator
+        # needed) from 1 July 2025, the start of the worst grid month in the PeopleSuN
+        # survey (config.OUTAGE). Choice of window: ASSUMPTION (design).
+        "scenario": "abuja_survey",
+        "strategy": "MPC-F",
+        "start": "2025-07-01 00:00",
+        "hours": 14 * 24,
+    },
+}

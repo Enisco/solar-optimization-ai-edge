@@ -401,3 +401,54 @@ then on cost + penalties)**
   section-7 list, so I did not run it. Should it be added?
 - The earlier open questions (SBU baseline, per-scenario weights, generator before
   battery, grid cap, hour 0) are still open.
+
+## Milestone 6: edge benchmark (RQ4)
+
+**What was built**
+- `src/edge_benchmark.py` times one strategy on one scenario for the whole 2025 test year,
+  in its own Python process with one thread (HiGHS and numpy / scikit-learn). Every hour it
+  records how long the decision took, how long the forecast and the solve took, the solver
+  status and MIP gap, and the memory of the process (psutil).
+- MPC-F now forecasts in the benchmark exactly as a device would: one call of the hourly
+  forecaster per hour (`mpc.LiveForecastHorizon`). The decisions are the same as in the
+  main runs: every benchmark run's annual cost equals T3 to the naira (difference 0).
+- `src/run_edge_benchmark.py` runs all 16 strategy x scenario combinations one after the
+  other, checks for Docker, and writes **T5** (`tables/T5_compute_benchmark.csv`) and **F5**
+  (`figures/F5_tradeoffs.png`). Machine and versions are in METHODS section 8.
+- 11 new tests (98 in total, all pass).
+
+**Key numbers** (Apple M1 Pro laptop, single thread; not a Raspberry Pi)
+- MPC-F, one hourly decision (forecast + solve + overhead): median about 15.5 ms
+  (15.48-15.61), p95 18.69-19.50 ms, slowest 204.79 ms (abuja_bandB). Forecast alone:
+  median about 6.4 ms; HiGHS solve alone: median about 8.7 ms, p95 up to 12.54 ms, slowest
+  92.74 ms. The per-solve limit is 10 s, so the slowest solve used under 1 % of it.
+- MPC-PF (48 h horizon): median about 12 ms per decision. Rule-based: about 0.001 ms.
+- 70,080 MPC solves in total: all "optimal" (within the 1 % gap), none hit the time limit,
+  0 fallbacks. Largest MIP gap 0.0100.
+- Memory of the whole Python process: about 185 MB after loading the libraries, peak about
+  221 MB for MPC-F (highest OS peak 241.8 MB, MPC-PF). The rule-based runs also show about
+  220 MB, because the same libraries and five years of data are loaded; the MPC itself adds
+  little.
+- Model files MPC-F loads: 1,793 kB (Lagos) and 1,443 kB (Abuja). Code a device needs:
+  326 lines (rules), 987 lines (MPC-F, with the forecaster and the rule fallback).
+- A full simulated year of MPC-F takes about 2 min 20 s on one thread.
+
+**Things that looked wrong or need your attention**
+1. **The Docker run was not done.** Docker is installed on the laptop but its daemon was
+   not running, so the two-week container run (`--cpus=1 --memory=1g`, python:3.13-slim
+   arm64) was skipped. T5 has a row that says "NOT RUN" with no numbers, and nothing was
+   estimated in its place. If you start Docker Desktop, `python -m src.run_edge_benchmark
+   --docker-only` does it (a few minutes, mostly the image download and pip install). That code path has not
+   been tested, because Docker was off.
+2. **These are laptop numbers.** An M1 Pro core is much faster than a Raspberry Pi core.
+   I did not apply any scaling factor, because I have no cited benchmark for one. The
+   write-up should say "about 15 ms per decision on one laptop core, with a large margin
+   to the 1-hour decision interval and the 10 s solve limit", not "runs in X ms on a Pi".
+3. Forecast time is 6.4 ms here, against about 21 ms in milestone 3. That earlier figure
+   used scikit-learn's default many-thread setting; for one forecast at a time, one thread
+   is faster. Both are real; the single-thread one belongs in RQ4.
+4. Memory is the whole process (libraries, simulator, five years of input data), not the
+   controller alone, so it is an upper bound.
+5. F5's right panel: MPC-F is cheaper, but sheds more fans/lights (19.7 kWh/yr in
+   abuja_survey, 10.5 kWh/yr in lagos_bandB) than the rules (0). The freezers (critical
+   load) were never short in any run.

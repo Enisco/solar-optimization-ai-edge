@@ -639,3 +639,109 @@ MPC-F empties the battery while the grid is on and is caught by outages. With a 
 asks for 12 h of freezer energy, so the generator runs to keep the battery above it. The
 reserve weight chosen on 2024 therefore suits the ML forecaster, not forecasts in general.
 In no case did the generator run while the grid was on.
+
+## 8. Edge benchmark (milestone 6, RQ4)
+
+Code: `src/edge_benchmark.py` (one timed run, worker mode), `src/run_edge_benchmark.py`
+(all runs, the container check, T5, F5), `src/figures.py` (`tradeoff_figure`), and
+`mpc.LiveForecastHorizon`. Parameters: `config.EDGE_BENCHMARK`; solver settings unchanged
+(`config.MPC["solver"]`: HiGHS `threads = 1`, `mip_rel_gap = 0.01`, `time_limit = 10 s`).
+Run: `python -m src.run_edge_benchmark` (about 17 minutes).
+
+### 8.1 Machine and software (all timings in T5 come from this machine)
+
+- Development laptop: **Apple M1 Pro**, 8 logical cores, 16 GB memory, macOS 26.4.1
+  (arm64). This is **not** a Raspberry Pi; no Raspberry Pi was measured and no scaling
+  factor is applied (none with a cited benchmark source was used).
+- Python 3.13.18; numpy 2.5.5, pandas 3.1.1, scikit-learn 1.9.1, scipy 1.18.1,
+  joblib 1.6.0, threadpoolctl 3.8.0, Pyomo 6.11.0, highspy (HiGHS) 1.16.0, psutil 7.2.2.
+  Recorded by the run in `results/edge/machine.json` and in every run summary.
+
+### 8.2 Protocol
+
+- Every strategy x scenario (4 x 4) simulates the whole 2025 test year (8,760 hours)
+  through the same plant simulator as the main runs, with the same 2024-chosen weights.
+- **One run at a time**, each in a **new Python process** (so memory figures do not mix),
+  with one thread: HiGHS `threads = 1`, and `OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS`,
+  `MKL_NUM_THREADS`, `VECLIB_MAXIMUM_THREADS` = 1 plus `threadpoolctl` limits for numpy /
+  scikit-learn. Each run checks and records the largest library thread pool (1 in every run).
+  Nothing else heavy ran on the laptop during the benchmark.
+- **MPC-F forecasts as a device would:** instead of the batch forecasts of the main runs,
+  `LiveForecastHorizon` calls the hourly forecaster API `forecast(inputs, t)` once per hour
+  (it only sees data up to hour t; loaded from the joblib files of the "final" fit). The
+  forecasts are the same as the batch ones (tested), and so are the results: the annual
+  cost of every run equals T3 (`cost_diff_vs_t3_ngn` = 0 in all 16 runs).
+- Per hour the run records: the **decision time** (wall time of the whole
+  `controller.decide()` call: forecast + writing the horizon into the Pyomo model +
+  HiGHS solve + turning the plan into setpoints), the **forecast time** (MPC-F), the
+  **solve time** (`solver.solve`, including Pyomo's update of the persistent model),
+  solver status, MIP gap (|objective - bound| / |objective|), fallback, and the process
+  resident memory (psutil RSS, sampled after every decision). Per run: setup time
+  (loading the three joblib files), first decision (includes building the MILP), RSS after
+  the imports, peak sampled RSS, and the operating system's peak RSS (`getrusage`
+  `ru_maxrss`, which also catches short peaks between samples).
+- **Memory is the whole Python process**: libraries (pandas, Pyomo, scikit-learn, HiGHS),
+  the plant simulator and five years of hourly inputs, not just the controller. All
+  strategies import the same modules, so even the rule-based runs show about 220 MB. It is
+  an upper bound on what the controller itself needs.
+- **Model file sizes:** the three joblib files MPC-F loads (PV and load models of the
+  site, Markov grid model of the scenario).
+- **Lines of code:** `results/edge/lines_of_code.csv` counts every `src/` file (all lines,
+  and code lines = not blank and not a comment line; docstrings counted). T5 gives the code
+  lines a device would need per strategy: RB = `rule_based.py` + `config.py`; MPC-F =
+  `mpc.py`, `forecasting.py`, `forecast_features.py`, `rule_based.py` (fallback),
+  `config.py`; MPC-PF = `mpc.py`, `rule_based.py`, `config.py`. The simulator, the
+  experiment runners and the figures are not counted (on a device the real plant replaces
+  the simulator). config.py includes all study parameters, so the counts are generous.
+
+### 8.3 Container run (brief 6.7): NOT RUN
+
+The brief asks for a two-week repeat in `docker run --cpus=1 --memory=1g` on
+`python:3.13-slim` (arm64 on this Mac). Docker (client 29.6.2) is installed, but **its daemon was
+not running** when the benchmark ran ("Cannot connect to the Docker daemon"), so the
+container run was **skipped**; T5 has a row marked "NOT RUN" with no numbers. Nothing was
+estimated in its place. The code for it is in place but has not been executed: with
+Docker Desktop started, `python -m src.run_edge_benchmark --docker-only` runs MPC-F on
+`abuja_survey` for the 336 hours from 1 July 2025 (start of the worst grid month in the
+PeopleSuN survey; ASSUMPTION, design choice) inside the container (pip installs the
+laptop's exact package versions, so the joblib models load), runs the same window on the
+laptop for comparison, and rebuilds T5 and F5. The exact command is stored in
+`results/edge/docker_status.json`.
+
+### 8.4 Outputs
+
+- **T5** `tables/T5_compute_benchmark.csv`: one row per strategy x scenario (laptop, full
+  year) plus the container row. Columns: decision, forecast and solve time p50 / p95 / max
+  (ms), first decision and setup time, solver status counts, non-optimal solves, solves
+  that reached the time limit, fallbacks, MIP gap p50 / max, RSS after imports / peak
+  sampled / OS peak (MB), library and solver threads, model file size (kB, MPC-F), code
+  lines, run wall time, and the run's cost, cost + penalties, unmet critical load, shed
+  non-critical load and generator hours (for F5; identical to T3).
+- **F5** `figures/F5_tradeoffs.png`: y = 2025 operating cost per scenario x strategy;
+  left x = median time per hourly decision (log scale, whisker to p95); right x = load not
+  served (unmet critical + shed non-critical, kWh/yr), with a note that the unmet critical
+  part is 0 kWh in every run. RB-LF is drawn smaller on top of RB-CC because they coincide
+  in three scenarios. Same style as F2-F4 (6.3 in = 1890 px wide, 300 dpi, greyscale).
+- Per-run summaries `results/edge/runs/*.json`; per-hour timings `results/edge/timing/`
+  (not in git, 11 MB).
+
+### 8.5 Results in brief (laptop, single thread; simulated plant)
+
+- MPC-F decision time per hour: median 15.48-15.61 ms, p95 18.69-19.50 ms, max
+  89.98-204.79 ms (abuja_bandB) over the four scenarios; of this, forecast inference median
+  6.32-6.47 ms (p95 7.25-7.39 ms, max 38.18-159.99 ms) and HiGHS solve median 8.73-8.76 ms
+  (p95 11.93-12.54 ms, max 60.07-92.74 ms). First decision (builds the MILP) 49.6-64.6 ms;
+  loading the forecaster files 28.2-31.4 ms.
+- MPC-PF (48 h horizon): decision median 11.82-12.20 ms, p95 14.99-16.45 ms, max
+  105.48-140.92 ms. Rule-based: about 0.001 ms per decision.
+- All 8,760 x 8 MPC solves: status optimal (within the 1 % gap), 0 at the 10 s time limit,
+  0 fallbacks. Largest MIP gap 0.0100 (MPC-F abuja_survey), median 0.
+- Memory: RSS after imports 184.1-185.9 MB; peak sampled RSS 217.4-222.4 MB in every run
+  (MPC-F 220.6-222.4 MB); OS peak up to 241.8 MB (MPC-PF abuja_survey). So the process
+  stays far below the 1 GB container budget of the brief, but this was measured on macOS,
+  not inside the container.
+- MPC-F model files: 1,793.2 kB (Lagos scenarios) and 1,443.2 kB (Abuja scenarios).
+  Code lines a device needs: RB 326, MPC-PF 671, MPC-F 987.
+- The forecast time (6.4 ms median) is lower than the ~21 ms of milestone 3, which was
+  measured with scikit-learn's default multi-threading: for one forecast at a time, one
+  thread is faster than many.

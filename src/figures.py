@@ -3,6 +3,7 @@ Sans; DejaVu Sans if neither is installed), greyscale-readable, no titles in the
 
 F2: example 3-day dispatch, RB-LF vs MPC-F.  F3: annual cost by scenario and strategy.
 F4: sensitivity of the MPC-F saving (milestone 5).
+F5: trade-offs of cost, load not served and decision time (milestone 6).
 """
 
 import matplotlib
@@ -305,3 +306,85 @@ def sensitivity_figure(t4, scenarios):
     ]
     fig.legend(handles, labels, loc="outside upper center", ncols=4, fontsize=6)
     return save(fig, "F4_sensitivity.png")
+
+
+# ---------------------------------------------------------------------------
+# F5: trade-offs (milestone 6)
+# ---------------------------------------------------------------------------
+# Marker of each strategy (presentation only); fill grey from STYLE.
+MARKERS = {"RB-LF": "o", "RB-CC": "s", "MPC-F": "^", "MPC-PF": "D"}
+# RB-LF and RB-CC often coincide: RB-LF is drawn smaller and on top, so both stay visible.
+MARKER_SIZE = {"RB-LF": 2.5, "RB-CC": 4.5, "MPC-F": 4, "MPC-PF": 4}
+DRAW_ORDER = ["RB-CC", "RB-LF", "MPC-F", "MPC-PF"]
+SCENARIO_LINK = {"color": "0.75", "linewidth": 0.5, "zorder": 1}
+
+
+def tradeoff_points(ax, runs, strategies, x_column, link=True):
+    """One marker per scenario x strategy (y = operating cost); if `link`, a thin grey
+    line joins the strategies of one scenario."""
+    for scenario in config.SCENARIOS if link else []:
+        part = runs[runs["scenario"] == scenario].set_index("strategy").reindex(strategies)
+        ax.plot(part[x_column], part["cost_total_ngn"] / 1000, **SCENARIO_LINK)
+    for strategy in [s for s in DRAW_ORDER if s in strategies]:
+        part = runs[runs["strategy"] == strategy]
+        ax.plot(
+            part[x_column],
+            part["cost_total_ngn"] / 1000,
+            marker=MARKERS[strategy],
+            markersize=MARKER_SIZE[strategy],
+            markerfacecolor=STYLE[strategy]["fill"],
+            markeredgecolor="0.0",
+            markeredgewidth=0.5,
+            linestyle="",
+            label=strategy,
+            zorder=3,
+        )
+
+
+def tradeoff_figure(runs, strategies):
+    """Two panels sharing the y axis (2025 operating cost, NGN thousand/yr), one marker
+    per scenario x strategy from the single-thread edge benchmark (T5, laptop rows):
+    left, the median time per hourly decision (log scale; whisker to the 95th percentile);
+    right, load not served (unmet critical + shed non-critical, kWh/yr)."""
+    runs = runs.copy()
+    runs["not_served_kwh"] = runs["unmet_critical_kwh"] + runs["shed_noncritical_kwh"]
+    fig, (left, right) = new_figure(2.8, ncols=2, sharey=True)
+    for _, r in runs.iterrows():
+        cost = r["cost_total_ngn"] / 1000
+        left.plot([r["decide_ms_p50"], r["decide_ms_p95"]], [cost, cost], color="0.0", lw=0.5)
+    tradeoff_points(left, runs, strategies, "decide_ms_p50")
+    tradeoff_points(right, runs, strategies, "not_served_kwh", link=False)
+    mpc_f = runs[runs["strategy"] == "MPC-F"]
+    for _, r in mpc_f.iterrows():  # scenario names next to the MPC-F markers
+        name = SCENARIO_LABELS[r["scenario"]].replace(chr(10), " ")
+        cost = r["cost_total_ngn"] / 1000
+        for ax, x in ((left, r["decide_ms_p95"]), (right, r["not_served_kwh"])):
+            ax.annotate(
+                name, (x, cost), xytext=(4, 0), textcoords="offset points", va="center",
+                fontsize=5.5,
+            )  # fmt: skip
+    left.set_xscale("log")
+    left.set_xlabel("time per hourly decision, median (whisker: p95), ms, 1 thread")
+    left.set_ylabel("operating cost, 2025 (NGN thousand/yr)")
+    left.set_xlim(right=left.get_xlim()[1] * 8)  # room for the scenario names
+    right.set_xlabel("load not served, 2025 (kWh/yr)")
+    right.set_xlim(right=right.get_xlim()[1] * 1.25)  # room for the scenario names
+    critical = runs["unmet_critical_kwh"].sum()
+    right.text(
+        0.98,
+        0.03,
+        f"of which unmet critical (freezers): {critical:.0f} kWh, all runs together",
+        transform=right.transAxes,
+        ha="right",
+        va="bottom",
+        fontsize=5.5,
+        color="0.3",
+    )
+    for ax in (left, right):
+        ax.grid(axis="x", color="0.9", linewidth=0.5)
+    left.set_ylim(0, left.get_ylim()[1] * 1.05)
+    handles, labels = left.get_legend_handles_labels()
+    order = [labels.index(s) for s in strategies]
+    handles, labels = [handles[i] for i in order], [labels[i] for i in order]
+    fig.legend(handles, labels, loc="outside upper center", ncols=len(strategies), fontsize=6)
+    return save(fig, "F5_tradeoffs.png")

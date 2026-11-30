@@ -357,23 +357,43 @@ class PerfectForesight:
         return horizon_from(obs, {n: v[k + 1 : end] for n, v in self.values.items()})
 
 
+def issue_plan(all_inputs, period_index, horizon):
+    """For every hour of the period: the row of `all_inputs` where its forecast is issued,
+    and how many hours old that forecast is.
+
+    The age is 0 except for the last hours of the data set, where no new forecast can be
+    issued (it needs the 24 h after the issue hour to exist); there the last forecast that
+    could be issued is reused for its remaining hours.
+    """
+    positions = all_inputs.index.get_indexer(period_index)
+    last_ok = len(all_inputs) - 1 - horizon  # last issue with 24 targets in the data
+    issue_pos = np.minimum(positions, last_ok)
+    return issue_pos, positions - issue_pos
+
+
+def cut_forecast(full, age, hours_left, horizon):
+    """The part of a 24-lead forecast that covers hours 1, 2, ... of the current horizon.
+
+    full: name -> array of the 24 leads. age: hours since the forecast was issued.
+    hours_left: hours of the simulated period after the current one.
+    """
+    n = min(horizon - age, hours_left)
+    return {name: values[age : age + n] for name, values in full.items()}
+
+
 class ForecastHorizon:
     """MPC-F horizon: hour 0 measured, hours 1 .. 24 from the milestone-3 forecaster.
 
     The forecasts for every hour of the period are made up front with the batch method
     `predict_matrix` (the milestone-3 test checks it gives the same numbers as the hourly
     `forecast()` call, which only sees data up to the issue hour). Near the end of the
-    period the horizon stops at the period end. For the last hours of the data set, where
-    no forecast can be issued (it needs the 24 h after the issue hour to exist), the last
-    forecast that could be issued is reused for its remaining hours.
+    period the horizon stops at the period end; at the very end of the data the last
+    forecast that could be issued is reused (see issue_plan).
     """
 
     def __init__(self, forecaster, all_inputs, period_index):
         self.horizon = config.FORECAST["horizon_h"]
-        positions = all_inputs.index.get_indexer(period_index)
-        last_ok = len(all_inputs) - 1 - self.horizon  # last issue with 24 targets in the data
-        self.issue_pos = np.minimum(positions, last_ok)
-        self.offset = positions - self.issue_pos  # 0 except at the very end of the data
+        self.issue_pos, self.offset = issue_plan(all_inputs, period_index, self.horizon)
         unique = np.unique(self.issue_pos)
         matrices = forecaster.predict_matrix(all_inputs, unique)
         row = {p: i for i, p in enumerate(unique)}
@@ -384,9 +404,35 @@ class ForecastHorizon:
 
     def __call__(self, obs):
         k = obs.step
+        full = {name: m[self.rows[k]] for name, m in self.matrices.items()}
         hours_left = self.period_len - 1 - k
-        first = self.offset[k]  # lead index of hour k+1 in the forecast used
-        n = min(self.horizon - first, hours_left)
-        row = self.rows[k]
-        future = {name: m[row, first : first + n] for name, m in self.matrices.items()}
-        return horizon_from(obs, future)
+        return horizon_from(obs, cut_forecast(full, self.offset[k], hours_left, self.horizon))
+
+
+class LiveForecastHorizon:
+    """MPC-F horizon made the way an edge device would make it (milestone 6).
+
+    Every hour one call of the hourly forecaster API, `forecaster.forecast(inputs, t)`,
+    which only sees data up to the issue hour t. It gives the same forecasts as
+    ForecastHorizon (milestone-3 test), so the same decisions; it exists so that the edge
+    benchmark can time forecast inference hour by hour. forecast_s holds one wall time
+    (seconds) per call.
+    """
+
+    def __init__(self, forecaster, all_inputs, period_index):
+        self.forecaster = forecaster
+        self.all_inputs = all_inputs
+        self.horizon = config.FORECAST["horizon_h"]
+        self.issue_pos, self.offset = issue_plan(all_inputs, period_index, self.horizon)
+        self.period_len = len(period_index)
+        self.forecast_s = []
+
+    def __call__(self, obs):
+        k = obs.step
+        issue_time = self.all_inputs.index[self.issue_pos[k]]
+        start = time.perf_counter()
+        f = self.forecaster.forecast(self.all_inputs, issue_time)
+        self.forecast_s.append(time.perf_counter() - start)
+        full = {name: getattr(f, name) for name in FORECAST_COLUMNS}
+        hours_left = self.period_len - 1 - k
+        return horizon_from(obs, cut_forecast(full, self.offset[k], hours_left, self.horizon))

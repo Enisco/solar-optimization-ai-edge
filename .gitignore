@@ -11,3 +11,5 @@ results/hourly/
 results/models/
 # MPC solve logs, rebuilt by python -m src.run_mpc
 results/mpc/solve_logs/
+# Per-hour benchmark timings, rebuilt by python -m src.run_edge_benchmark
+results/edge/timing/
