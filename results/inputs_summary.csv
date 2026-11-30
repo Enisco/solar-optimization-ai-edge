@@ -1,0 +1,5 @@
+scenario,pv_kwh_per_kwp_yr,pv_kwh_day,load_kwh_day,critical_share,grid_h_per_day,outages_per_day,mean_outage_h
+lagos_bandA,1137.55,6.86,6.6,0.86,20.05,1.85,2.14
+lagos_bandB,1137.55,6.86,6.6,0.86,16.22,2.58,3.01
+abuja_bandB,1349.19,8.13,6.73,0.86,15.86,2.69,3.03
+abuja_survey,1349.19,8.13,6.73,0.86,5.85,2.22,8.16

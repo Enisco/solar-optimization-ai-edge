@@ -1,0 +1,12 @@
+numpy
+pandas
+matplotlib
+scikit-learn
+pvlib
+pyomo
+highspy
+requests
+openpyxl
+psutil
+ipykernel
+pytest
