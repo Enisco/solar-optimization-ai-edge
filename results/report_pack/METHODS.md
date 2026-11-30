@@ -1,8 +1,10 @@
-# Methods log
+# Methods
 
-Running record of how the simulation was built. It becomes the report pack's `METHODS.md`
-(brief, section 10). Every parameter value is in `src/config.py` with its source; this file
-explains the choices. **All results are simulated, not measured.**
+How the simulation was built, milestone by milestone; this is the report pack's
+`METHODS.md` (brief, section 10). Every parameter value is in `src/config.py` with its
+source, and the key ones are listed in `tables/T1_key_parameters.csv`; this file explains
+the choices. Section 10 says where each item the brief asks for is found.
+**All results are simulated, not measured.**
 
 ## 1. Data and time split
 
@@ -30,10 +32,11 @@ Source file: `results/inputs_summary.csv`.
 - NASA POWER hourly API (v2.10.5, sources MERRA-2 and CERES SYN1deg), cached as JSON in
   `data/raw/nasa_power/`: GHI, DNI, DHI, 2 m air temperature, 10 m wind speed.
   Sites: Ikeja (6.60 N, 3.35 E) and Abuja (9.06 N, 7.49 E).
-- PVWatts-style chain in pvlib 0.13: sun position at mid-hour; Hay-Davies transposition
-  to a 10 deg south-facing plane; Faiman cell temperature; PVWatts DC model with
-  gamma = -0.35 %/C (JA Solar JAM72S30-550/MR datasheet); 14.08 % system losses and a 96 %
-  nominal inverter efficiency (PVWatts v5 defaults, Dobos 2014).
+- PVWatts-style chain in pvlib (0.16.1 in the final runs, see `environment.txt`): sun
+  position at mid-hour; Hay-Davies transposition to a 10 deg south-facing plane; Faiman
+  cell temperature; PVWatts DC model with gamma = -0.35 %/C (JA Solar JAM72S30-550/MR
+  datasheet); 14.08 % system losses and a 96 % nominal inverter efficiency (PVWatts v5
+  defaults, Dobos 2014).
 - The yield is 4-5 % above the lost code's. Its settings were not recorded, so the gap
   cannot be traced; plausible causes are a different temperature model or loss factor.
 - `pv_clearsky_kw`: the same model under Ineichen clear-sky irradiance; a forecasting
@@ -829,3 +832,116 @@ of illustration and selects nothing in the model.
   same 1,460 hours): median 61.1 / 59.5 ms, p95 93.5 / 103.5 ms, max 907.0 / 714.9 ms
   (abuja_survey / lagos_bandB). This is more than the 15.5 ms of T5 because the view
   builds a new MILP for every request. These are not RQ4 benchmark numbers.
+
+## 10. Report pack and final check (milestone 8)
+
+Code: `src/report_pack.py` (T1, T2c, F1, `environment.txt`, `RESULTS.md`),
+`src/templates/RESULTS_template.md` (the text of RESULTS.md), `src/run_all.py` (the
+whole study in one command), `src/check_rerun.py` (compares a rerun with this copy),
+`figures.architecture_figure` (F1). No model, parameter or result changed in this
+milestone; `src/config.py` was not edited.
+
+### 10.1 Contents of the pack
+
+| File | What it is | Made by |
+|---|---|---|
+| `RESULTS.md` | one section per research question, key numbers, findings, caveats; which figures and tables are "for the report" | `report_pack` |
+| `RESULTS_number_sources.csv` | the table, row filter and column behind every number of RESULTS.md, in order | `report_pack` |
+| `METHODS.md` | this file | by hand, milestones 1-8 |
+| `MILESTONES.md` | plain-English notes to the student after each milestone | by hand |
+| `environment.txt` | Python version, OS, CPU, memory and `pip freeze` | `report_pack` |
+| `rerun_check.csv` | file-by-file comparison of the clean-clone rerun with this copy (10.6) | `check_rerun` |
+| `tables/T1_key_parameters.csv` | key parameters with value, unit and source | `report_pack`, from config.py |
+| `tables/T2_forecast_accuracy.csv`, `T2b_outage_model_mismatch.csv` | RQ1 | `run_forecasts` |
+| `tables/T2c_forecast_skill_by_lead.csv` | RQ1: skill at leads 1, 6, 12 and 24 h | `report_pack`, from `results/forecasts/by_lead_2025.csv` |
+| `tables/T3_annual_results.csv` | RQ2 | `run_mpc` |
+| `tables/T4_sensitivity.csv` | RQ3 | `run_sensitivity` |
+| `tables/T5_compute_benchmark.csv` | RQ4 | `run_edge_benchmark` |
+| `figures/F1_architecture.png` | system and DSS architecture | `report_pack` |
+| `figures/F2` to `F6` | dispatch, annual cost, sensitivity, trade-offs, DSS screenshot | milestones 4-7 |
+
+### 10.2 Where the brief's METHODS items are (brief, section 10)
+
+| Item | Section of this file |
+|---|---|
+| Every parameter with source or ASSUMPTION | 3 (reference system), 2 (inputs), 4.3, 5, 6.4, 7.2, 7.5, 9; all values with sources in `tables/T1_key_parameters.csv` and `src/config.py` |
+| Exact MILP as implemented | 6.2 (and 6.3 for plan to setpoints) |
+| Rule-based logic | 4.3 |
+| Forecasting features and models | 5.1-5.3 |
+| Outage model | 2.3 (generation) and 5.2 (forecaster) |
+| Data years and splits | 1, 5.3, 6.4 |
+| Software and versions | 8.1 and `environment.txt` (10.5) |
+| Benchmark machine | 8.1 |
+
+### 10.3 T1, T2c and F1
+
+- **T1** is generated from `src/config.py` by `report_pack.t1_rows()`: every value is read
+  from config at run time (lists are joined with " / "), so T1 cannot drift from the code.
+  The source column repeats the source recorded in config.py, shortened, or says
+  ASSUMPTION where config does (a test checks a sample of both).
+- **T2c** takes the rows of `results/forecasts/by_lead_2025.csv` (milestone 3) at leads 1,
+  6, 12 and 24 h (a presentation choice) and adds, for PV, the RMSE skill against
+  climatology at the same lead: 100 x (1 - RMSE / RMSE of climatology). It adds no new
+  forecast.
+- **F1** (`figures.architecture_figure`) is a block diagram drawn with matplotlib in the
+  report style (6.3 in = 1890 px wide at 300 dpi, Arial, greys). It labels the parts by
+  Sprague's DSS framework (data, models, dialogue) and marks with a dashed frame what
+  would run on the edge device (forecasters, MPC-F, owner view). Box positions and
+  wording are presentation choices in `figures.py`.
+
+### 10.4 How RESULTS.md is tied to the tables
+
+RESULTS.md is not typed by hand. Its text is `src/templates/RESULTS_template.md`, where
+every number is a placeholder naming a table of the pack, the rows and the column, for
+example `{{T3 | scenario=lagos_bandA; strategy=MPC-F | saving_vs_rb_lf_pct | .2f}}`.
+A placeholder must match exactly one row, or use `min`, `max`, `sum` or `count` over the
+matching rows (used for ranges such as "median 15.48-15.61 ms over the four scenarios").
+`report_pack.render` fills them from the CSV files and stops with an error if a row is
+missing or ambiguous, or if the template contains a decimal or thousands-separated number
+typed outside a placeholder. Every filled number is listed with its table, rows and
+column in `RESULTS_number_sources.csv`. Plain integers in the prose (years, "24 h",
+"4 x 4") are not placeholders. Rounding is done only when the number is printed.
+
+### 10.5 Software and environment
+
+`environment.txt` holds the Python version (3.13.18, CPython), OS
+(macOS-26.4.1-arm64), CPU (Apple M1 Pro, 8 logical cores), memory (16 GB) and the full
+`pip freeze` of the project's virtual environment. Main packages: numpy 2.5.5, pandas
+3.1.1, scikit-learn 1.9.1, scipy 1.18.1, pvlib 0.16.1, Pyomo 6.11.0, highspy (HiGHS)
+1.16.0, matplotlib 3.11.2, joblib 1.6.0, psutil 7.2.2, streamlit 1.67.0, playwright
+1.65.2, pytest 9.2.0, ruff 0.17.6. (Correction: section 2.1 said pvlib 0.13 before this
+milestone; the installed and used version is 0.16.1.)
+
+### 10.6 One command for the whole study, and the clean-clone rerun
+
+`python -m src.run_all` runs, in order and each in a new process: `build_inputs`,
+`run_baselines`, `run_forecasts`, `tune_mpc`, `run_mpc`, `run_sensitivity`,
+`run_edge_benchmark`, `dss_screenshot`, `report_pack` (about 2.5 hours on the development
+laptop). It stops at the first failing step. `--from`, `--only`, `--skip` and `--list`
+select steps. `tune_mpc` now ends by checking that `config.MPC_WEIGHTS` equals the 2024
+winners it has just computed, and stops the chain if not, so later steps never use stale
+weights.
+
+**Clean-clone rerun (2026-11-30).** The repository was cloned fresh at commit `3be22c6`,
+its `results/` folder deleted, and `python -m src.run_all --skip report_pack` run from
+scratch (all 8 steps finished, exit 0, about 2.5 hours). `python -m src.check_rerun`
+then compared all 94 output files with this copy (`rerun_check.csv`):
+
+- 52 files identical byte for byte or value for value, including every input file, every
+  forecast-accuracy table (T2, T2b), T3, T4 and all sensitivity results.
+- 27 files identical apart from timing columns (solve and decision times), which depend on
+  the laptop's load at the time.
+- `mpc/tuning_2024.csv`: largest difference 7e-12 NGN (floating-point rounding); the same
+  weights won.
+- `edge/runs/laptop_abuja_bandB_MPC-PF.json`: in the rerun, 1 of 8,760 perfect-foresight
+  solves hit the 10 s solver time limit and used the fallback; the annual cost was
+  unchanged to the naira. This is a timing effect of a busy laptop, not a model difference.
+  The forecast-driven controller (MPC-F) had no time-outs in either run.
+- `edge/lines_of_code.csv` and T5 differed because the main copy's line counts predated the
+  milestone 7-8 files; they were rebuilt here from the same benchmark runs.
+- F5 and F6 differ in pixels only (F5 plots timings; F6 is a browser screenshot).
+- 8 report-pack files were not in the rerun because `report_pack` was skipped there; they
+  are rebuilt from the tables above by `python -m src.report_pack`.
+
+Conclusion: every reported result is reproducible from the code, the cached NASA POWER
+files and the PeopleSuN data with seed 42; only timing numbers vary between runs.

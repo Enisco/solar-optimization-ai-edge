@@ -510,3 +510,59 @@ then on cost + penalties)**
 5. With no load marked critical, the cost (NGN 347.58) is a little higher than with only
    "other" critical (NGN 326.54). This is not a bug. The MPC minimises cost plus penalties
    minus the value of energy left in the battery, not cost alone.
+
+
+## Milestone 8: report pack and final check
+
+**What was built**
+- `results/report_pack/` is now complete. Start with `RESULTS.md`: it has one section per
+  research question (key numbers, 3-4 plain-English findings each), a "surprises and
+  caveats" section, and a list saying which figures and tables are "for the report".
+- **Every number in RESULTS.md comes from a table in the pack.** The text lives in
+  `src/templates/RESULTS_template.md`; each number there is a pointer to a table cell
+  (table, row, column). `python -m src.report_pack` fills them in, and refuses to run if
+  someone types a decimal number by hand. `RESULTS_number_sources.csv` lists the table cell
+  behind each of the 308 numbers. If you want to change the wording, edit the template,
+  not RESULTS.md.
+- New tables: **T1** (key parameters with value, unit and source, read straight from
+  `config.py`, so it cannot disagree with the code) and **T2c** (forecast skill at 1, 6, 12
+  and 24 hours ahead, from the milestone-3 results).
+- New figure: **F1**, the system and DSS architecture (data, models, dialogue, and a
+  dashed frame around what would run on the edge device).
+- `environment.txt`: Python version, OS, CPU, memory and `pip freeze`.
+- `METHODS.md` section 10, including a table showing where each item the brief asks for
+  is found in METHODS.
+- **One command for everything:** `python -m src.run_all` (about 2.5 hours). It stops at
+  the first failing step. `tune_mpc` now also checks that the weights in `config.py`
+  still equal the 2024 winners, and stops the chain if not.
+- `python -m src.check_rerun <folder>` compares every output file of another copy with
+  this one and writes `rerun_check.csv`.
+- 16 new tests (121 in total, all passing). No model, parameter or result was changed;
+  `config.py` was not edited.
+
+**Clean-clone check**
+A fresh copy of the project was run from scratch with one command (about 2.5 hours, no errors) and its 94 output files compared with this copy. All results (inputs, forecasts, T2-T4, sensitivity) came out the same; only timing numbers differ, as expected. One detail: in the rerun, 1 of 8,760 perfect-foresight solves in abuja_bandB hit the 10-second time limit on the busy laptop (same annual cost). Details in METHODS 10.6.
+
+**Suggested for the paper** (about 5 figures and 4 tables): F1 and F6 in Chapter Three;
+F3 (RQ2), F4 (RQ3) and F5 (RQ4) in Chapter Four; tables T2, T3 (selected columns), T4
+(shortened) and T5 (MPC-F rows). F2 is a spare; T1 can go in an appendix or as a short
+list in the text.
+
+**Things that looked wrong or need your attention**
+1. **METHODS said pvlib 0.13; the installed version is 0.16.1.** Corrected in METHODS
+   2.1. The inputs did not change (the clean clone rebuilt them identically).
+2. **The Docker container run is still not done** (Docker's daemon was not running again).
+   Start Docker Desktop and run `python -m src.run_edge_benchmark --docker-only`; then
+   `python -m src.report_pack` to refresh RESULTS.md.
+3. **One finding in RESULTS needed a careful explanation:** with a 1.1 kWp array in
+   lagos_bandB, MPC-F costs 40.26 % more than RB-LF. The outage reserve is not the cause
+   (without it the cost is much higher, METHODS 7.7); the likely cause is that the
+   weights were tuned for the 2.2 kWp array. RESULTS says "likely", because this was not
+   tested separately.
+4. MPC-F needed the simulator's emergency generator start in 6 hours of the 2025 test
+   year (1, 2 and 3 hours in lagos_bandA, lagos_bandB and abuja_bandB). These hours are
+   counted in T3 (`gen_fallback_hours`) and now mentioned in RESULTS.
+5. All earlier open questions are still open: SBU (solar-first) baseline, per-scenario
+   weights, generator before battery, the grid cap, hour 0 as a measurement, re-tuning
+   weights per sensitivity level, VOLL sensitivity, daylight-only PV metrics, and the
+   Docker run.

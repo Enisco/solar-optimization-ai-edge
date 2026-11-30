@@ -1,7 +1,8 @@
 """Report figures (brief, section 10): PNG, 300 dpi, 6.3 in wide, Arial (or Liberation
 Sans; DejaVu Sans if neither is installed), greyscale-readable, no titles in the image.
 
-F2: example 3-day dispatch, RB-LF vs MPC-F.  F3: annual cost by scenario and strategy.
+F1: system and DSS architecture (milestone 8). F2: example 3-day dispatch, RB-LF vs MPC-F.
+F3: annual cost by scenario and strategy.
 F4: sensitivity of the MPC-F saving (milestone 5).
 F5: trade-offs of cost, load not served and decision time (milestone 6).
 The 24 h schedule chart of the decision-support page (milestone 7, inside F6).
@@ -437,3 +438,89 @@ def dss_schedule_figure(schedule, soc_min):
     bottom.set_xticks(x, labels)
     bottom.set_xlabel("hour of day (plan starts at the left)")
     return fig
+
+
+# ---------------------------------------------------------------------------
+# F1: system and DSS architecture (milestone 8)
+# ---------------------------------------------------------------------------
+# Boxes of F1: (x, y, width, height) in axes fractions, fill grey, text. Layout and wording
+# are presentation choices; the labels Data / Models / Dialogue are Sprague's DSS parts.
+ARCHITECTURE_BOXES = {
+    "inputs": ((0.00, 0.80, 1.00, 0.18), "0.93",
+               "Data (step 1 and config.py)\n"
+               "hourly 2021-2025: weather (NASA POWER) -> PV output;  shop load (PeopleSuN + "
+               "datasheets) -> critical (freezers) and other;\nsynthetic grid outages "
+               "(Markov, NERC bands + PeopleSuN);  prices and plant data (tariffs, petrol, "
+               "battery, generator)"),
+    "forecast": ((0.02, 0.40, 0.25, 0.28), "1.0",
+                 "Models: forecasters\nnext 24 h, every hour\nPV, load: gradient boosting\n"
+                 "P(grid on): Markov chain"),
+    "mpc": ((0.35, 0.40, 0.25, 0.28), "1.0",
+            "Models: MPC-F\nrolling 24 h MILP\n(Pyomo + HiGHS, 1 thread)\n"
+            "outage reserve, least cost"),
+    "plant": ((0.72, 0.40, 0.28, 0.28), "0.85",
+              "Plant simulator\n(same for every strategy)\nPV, LiFePO4 battery,\n"
+              "grid, petrol generator"),
+    "dialogue": ((0.02, 0.09, 0.58, 0.20), "1.0",
+                 "Dialogue: owner view (Streamlit, F6)\nnext-24 h schedule, expected cost, "
+                 "battery SOC, warnings;\nthe owner marks loads critical or not"),
+    "metrics": ((0.72, 0.09, 0.28, 0.20), "0.85",
+                "Metrics (T3-T5)\ncost, unmet load, fuel,\nbattery cycles, compute\n"
+                "also: RB-LF, RB-CC, MPC-PF"),
+}  # fmt: skip
+# Arrows of F1: (from box, side, shift along that side, to box, side, shift, label,
+# label offset x, label offset y).
+ARCHITECTURE_ARROWS = [
+    ("inputs", "bottom", -0.355, "forecast", "top", 0.0, "history up to now", 0.0, 0.0),
+    ("inputs", "bottom", -0.025, "mpc", "top", 0.0, "prices, limits", 0.0, 0.0),
+    ("inputs", "bottom", 0.36, "plant", "top", 0.0, "actual hours", 0.0, 0.0),
+    ("forecast", "right", 0.0, "mpc", "left", 0.0, "forecasts", 0.0, 0.03),
+    ("mpc", "right", 0.04, "plant", "left", 0.04, "setpoints", 0.0, 0.03),
+    ("plant", "left", -0.04, "mpc", "right", -0.04, "measured\nstate", 0.0, -0.06),
+    ("mpc", "bottom", -0.05, "dialogue", "top", 0.115, "plan", -0.035, 0.0),
+    ("dialogue", "top", 0.215, "mpc", "bottom", 0.05, "critical\nloads", 0.05, 0.0),
+    ("plant", "bottom", 0.0, "metrics", "top", 0.0, "hourly flows", 0.07, 0.0),
+]
+
+
+def box_anchor(box, side, shift=0.0):
+    """Point on one side of a box, (x, y), shifted along that side by `shift`."""
+    (x, y, w, h), _, _ = box
+    return {
+        "top": (x + w / 2 + shift, y + h),
+        "bottom": (x + w / 2 + shift, y),
+        "left": (x, y + h / 2 + shift),
+        "right": (x + w, y + h / 2 + shift),
+    }[side]
+
+
+def architecture_figure():
+    """F1: data, models and dialogue of the decision-support system, with the plant
+    simulator that stands in for the real shop. The dashed frame is what would run on
+    the edge device. Saves figures/F1_architecture.png and returns its path."""
+    from matplotlib.patches import FancyBboxPatch, Rectangle
+
+    set_style()
+    fig, ax = new_figure(3.4)
+    ax.set_axis_off()
+    ax.set_xlim(0, 1)
+    ax.set_ylim(0, 1)
+    for (x, y, w, h), fill, text in ARCHITECTURE_BOXES.values():
+        ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0,rounding_size=0.015",
+                                    facecolor=fill, edgecolor="0.0", linewidth=0.6))  # fmt: skip
+        ax.text(x + w / 2, y + h / 2, text, ha="center", va="center", linespacing=1.3)
+    for start, s_side, s_shift, end, e_side, e_shift, label, dx, dy in ARCHITECTURE_ARROWS:
+        a = box_anchor(ARCHITECTURE_BOXES[start], s_side, s_shift)
+        b = box_anchor(ARCHITECTURE_BOXES[end], e_side, e_shift)
+        ax.annotate("", xy=b, xytext=a,
+                    arrowprops={"arrowstyle": "-|>", "color": "0.0", "linewidth": 0.7,
+                                "shrinkA": 1, "shrinkB": 1})  # fmt: skip
+        if label:
+            mid = ((a[0] + b[0]) / 2 + dx, (a[1] + b[1]) / 2 + dy)
+            ax.text(*mid, label, ha="center", va="center", fontsize=6, color="0.2",
+                    bbox={"facecolor": "white", "edgecolor": "none", "pad": 0.5})  # fmt: skip
+    ax.add_patch(Rectangle((0.005, 0.065), 0.61, 0.65, fill=False, linestyle="--",
+                           linewidth=0.7, edgecolor="0.3"))  # fmt: skip
+    note = "dashed frame: edge device (tested single-thread on a laptop, not on a Raspberry Pi)"
+    ax.text(0.31, 0.025, note, ha="center", va="center", fontsize=6, style="italic")
+    return save(fig, "F1_architecture.png")

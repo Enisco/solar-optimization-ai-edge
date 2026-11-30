@@ -30,6 +30,22 @@ python -m pytest                 # runs the tests
 ruff check . && ruff format .    # code style checks
 ```
 
+## Run the whole study (milestone 8)
+
+```
+source .venv/bin/activate
+python -m src.run_all --list         # the 9 steps, in order
+python -m src.run_all                # everything, about 2.5 hours (leave the laptop idle)
+python -m src.run_all --from run_mpc # start at a step
+python -m src.report_pack            # only rebuild T1, T2c, F1, environment.txt, RESULTS.md
+python -m src.check_rerun <folder>   # compare another copy's outputs with this one
+```
+
+The hand-over is `results/report_pack/`: `RESULTS.md` (start here), `METHODS.md`,
+`tables/`, `figures/`, `environment.txt`. Every number in RESULTS.md comes from a table in
+`tables/` (see `RESULTS_number_sources.csv`); edit the text in
+`src/templates/RESULTS_template.md`, never RESULTS.md itself.
+
 ## Decision-support view (milestone 7, figure F6)
 
 The owner-facing page shows, for one chosen hour of 2025, the MPC's plan for the next

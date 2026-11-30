@@ -1,0 +1,64 @@
+group,parameter,value,unit,source
+Study,Random seed,42,,Brief s.9 (fixed seed)
+Study,Years fitted (tuning),2021 / 2022 / 2023,,Brief s.3
+Study,Validation year (all settings chosen here),2024,,"Brief s.3, s.7"
+Study,Final fit years,2021 / 2022 / 2023 / 2024,,Brief s.3
+Study,Test year (never used to choose anything),2025,,Brief s.3
+PV,Array size,2.2,kWp,"Brief s.5 (4 x 550 W, typical shop kit)"
+PV,"Array size, sensitivity",1.1 / 2.2 / 3.3,kWp,"Brief s.5, s.7"
+PV,Tilt / azimuth,10 / 180,deg,Brief s.5
+PV,Temperature coefficient,-0.35,%/C,JA Solar JAM72S30-550/MR datasheet
+PV,System losses,14.08,%,PVWatts v5 (Dobos 2014)
+PV,Inverter efficiency (PV model),0.96,,PVWatts v5 (Dobos 2014)
+PV,Ground albedo,0.2,,ASSUMPTION
+Load,Shop open / close,7.5 / 21,h,PeopleSuN grocery shops (medians)
+Load,Sunday opening,12,h,ASSUMPTION
+Load,chest_freezer (critical): count / rated kWh per day,2 / 1.09,- / kWh,Haier Thermocool HTF-379IS product page
+Load,display_cooler (critical): count / rated kWh per day,1 / 1.5,- / kWh,ASSUMPTION (no datasheet found)
+Load,Refrigeration use factor,1.5,x rated,ASSUMPTION
+Load,"Use factor, sensitivity",1.2 / 1.5 / 1.8,x rated,Brief s.7
+Load,Non-critical appliance watts,light_bulb 2 x 15 W / fan 1 x 60 W / phone_charger 1 x 10 W / pos_router 1 x 15 W / security_light 1 x 20 W,W,Counts and hours: PeopleSuN; watts: ASSUMPTION
+Grid,NERC band minimum supply A / B / C / D / E,20 / 16 / 12 / 8 / 4,h/day,"NERC MYTO orders, Appendix 1"
+Grid,Evening outage factor (18:00-23:00),1.5,x,ASSUMPTION
+Grid,Seasonal amplitude of outage hazard,0.5,,ASSUMPTION (month shape from PeopleSuN)
+Scenario,lagos_bandA: grid h/day / mean outage h,20 / 2,h,NERC band minimum; outage length ASSUMPTION
+Scenario,lagos_bandB: grid h/day / mean outage h,16 / 3,h,NERC band minimum; outage length ASSUMPTION
+Scenario,abuja_bandB: grid h/day / mean outage h,16 / 3,h,NERC band minimum; outage length ASSUMPTION
+Scenario,abuja_survey: grid h/day / mean outage h,6 / 8,h,PeopleSuN FCT median; outage length ASSUMPTION
+Battery,Model,Deye SE-G5.1 Pro-B,,Deye brochure 2026-09
+Battery,Capacity,5.12,kWh,Deye datasheet (51.2 V x 100 Ah)
+Battery,"Capacity, sensitivity",2.56 / 5.12 / 10.24,kWh,Brief s.7
+Battery,SOC min / max,0.1 / 1,,Deye datasheet (recommended DoD 90 %)
+Battery,Max charge / discharge power,2.5 / 2.5,kW,Deye datasheet (recommended 50 A)
+Battery,Charge / discharge efficiency,0.95 / 0.95,,ASSUMPTION
+Battery,Cycle life (90 % DoD),6000,cycles,Deye datasheet
+Battery,Price,1220999,NGN,"Jumia Nigeria, retrieved 2026-11-30"
+Battery,Wear cost per kWh discharged,44.1623,NGN/kWh,Derived: price / (cycle life x usable kWh)
+Battery,Initial SOC of every run,0.5,,ASSUMPTION
+Inverter,Model / rated power,Growatt SPF 3500 ES / 3.5,kW,Growatt SPF 3500 ES datasheet
+Inverter,Max AC charging (grid + generator),2.5,kW,"Growatt datasheet, capped by battery power"
+Grid,Import limit,3,kW,ASSUMPTION
+Tariff,lagos: Band A / B / C / D / E (Non-MD),209.5 / 62.48 / 45.8 / 31.24 / 31.24,NGN/kWh,NERC order 2026/093 (Ikeja Electric); use in Lagos ASSUMPTION
+Tariff,abuja: Band A / B / C / D / E (Non-MD),209.5 / 63.35 / 51.79 / 33.95 / 32.88,NGN/kWh,NERC order 2026/088 (AEDC)
+Generator,Model,Sumec Firman SPG3000,,Sumec Plaza review
+Generator,Rated power,2.2,kW,Brief s.5 (student decision)
+Generator,Minimum load,0.3,x rated,ASSUMPTION
+Generator,Fuel at 50 % load,1.07143,L/h,Sumec Plaza review (15 L / 14 h)
+Generator,Fuel at 100 % load,1.4,L/h,ASSUMPTION (unverified retail catalogue)
+Generator,Fuel curve F0 (per rated kW) / F1,0.337662 / 0.298701,L/h/kW / L/kWh,Derived (HOMER linear form)
+Generator,Start cost (penalty),200,NGN,ASSUMPTION
+Prices,Petrol,1596.25,NGN/L,"NBS May 2026, via Premium Times"
+Prices,"Petrol, sensitivity",1200 / 1596.25 / 2000 / 2500,NGN/L,Brief s.7
+Prices,CO2 of petrol,2.31943,kg/L,US EPA Emission Factors Hub 2025
+Prices,"Value of lost load, critical",10000,NGN/kWh,ASSUMPTION
+Prices,"Value of lost load, non-critical",1000,NGN/kWh,ASSUMPTION
+Forecast,Horizon,24,h,Brief s.6.3
+Forecast,Temperature forecast noise (sd),1,C,ASSUMPTION (brief s.6.3)
+Forecast,Laplace smoothing (Markov grid model),1,,Brief s.6.3 (add-one)
+MPC,Horizon MPC-F / MPC-PF,25 / 48,steps of 1 h,"Brief s.6.4, s.6.5 (MPC-F: hour 0 + 24 forecast hours)"
+MPC,HiGHS threads / MIP gap / time limit (s),1 / 0.01 / 10,,Brief s.6.4
+MPC,lagos_bandA: MPC-F reserve penalty / N / terminal factor,300 / 12 / 2,NGN/kWh/h / h / x tariff,Chosen on 2024 (src/tune_mpc.py)
+MPC,lagos_bandB: MPC-F reserve penalty / N / terminal factor,1000 / 12 / 2,NGN/kWh/h / h / x tariff,Chosen on 2024 (src/tune_mpc.py)
+MPC,abuja_bandB: MPC-F reserve penalty / N / terminal factor,100 / 12 / 1,NGN/kWh/h / h / x tariff,Chosen on 2024 (src/tune_mpc.py)
+MPC,abuja_survey: MPC-F reserve penalty / N / terminal factor,300 / 12 / 2,NGN/kWh/h / h / x tariff,Chosen on 2024 (src/tune_mpc.py)
+Simulator,Energy balance tolerance per hour,1e-06,kWh,Brief s.6.1

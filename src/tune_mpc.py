@@ -9,6 +9,8 @@ with MPC-PF (no reserve). The combination with the lowest 2024 cost + penalties 
 
 Writes results/mpc/tuning_2024.csv (all runs) and prints the winners. The winners are
 then copied by hand into config.MPC_WEIGHTS, so config stays the single source of truth.
+At the end it checks that config.MPC_WEIGHTS still equals the 2024 winners and stops with
+an error if not (so a full rerun, python -m src.run_all, never uses stale weights).
 """
 
 import itertools
@@ -78,6 +80,16 @@ def winners(table):
     return best.set_index(["scenario", "strategy"])
 
 
+def config_mismatches(table):
+    """Differences between the 2024 winners and config.MPC_WEIGHTS (empty = up to date)."""
+    out = []
+    for (scenario, strategy), row in winners(table).iterrows():
+        for key, value in config.MPC_WEIGHTS[scenario][strategy].items():
+            if row[key] != value:
+                out.append(f"{scenario} {strategy} {key}: 2024 winner {row[key]}, config {value}")
+    return out
+
+
 def main():
     todo = jobs()
     print(f"Tuning on {config.VALIDATION_YEAR}: {len(todo)} runs")
@@ -95,7 +107,12 @@ def main():
     cols = ["reserve_penalty_ngn_per_kwh", "reserve_hours", "terminal_factor"] + KEEP[:2]
     with pd.option_context("display.width", 200):
         print(winners(table)[cols].round(1).to_string())
-    print(f"\nWritten: {OUTPUT}. Copy the winners into config.MPC_WEIGHTS.")
+    print(f"\nWritten: {OUTPUT}.")
+    mismatches = config_mismatches(table)
+    if mismatches:
+        raise SystemExit("config.MPC_WEIGHTS differs from the 2024 winners; copy them in:\n  "
+                         + "\n  ".join(mismatches))  # fmt: skip
+    print("config.MPC_WEIGHTS equals the 2024 winners.")
 
 
 if __name__ == "__main__":

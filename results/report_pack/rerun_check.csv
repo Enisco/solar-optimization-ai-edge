@@ -1,0 +1,95 @@
+file,status,differing,timing_differing
+data/processed/abuja_bandB.csv,identical,,
+data/processed/abuja_survey.csv,identical,,
+data/processed/lagos_bandA.csv,identical,,
+data/processed/lagos_bandB.csv,identical,,
+data/processed/peoplesun_summary.json,identical,,
+results/annual_baselines.csv,identical,,
+results/annual_results_2025.csv,same apart from timing,,solve_ms_p50; solve_ms_p95; solve_ms_max
+results/edge/docker_status.json,same apart from folder path,command,
+results/edge/lines_of_code.csv,differs,<shape or columns>,
+results/edge/machine.json,identical,,
+results/edge/runs/laptop_abuja_bandB_MPC-F.json,same apart from timing,,decide_ms_max; decide_ms_p50; decide_ms_p95; first_decide_ms; forecast_ms_max; forecast_ms_p50; forecast_ms_p95; max_rss_os_mb; rss_after_imports_mb; rss_after_setup_mb; rss_peak_mb; setup_ms; solve_ms_max; solve_ms_p50; solve_ms_p95; wall_s
+results/edge/runs/laptop_abuja_bandB_MPC-PF.json,differs,fallbacks; mip_gap_p50; solver_status; solves_not_optimal,decide_ms_max; decide_ms_p50; decide_ms_p95; first_decide_ms; max_rss_os_mb; rss_after_imports_mb; rss_after_setup_mb; rss_peak_mb; setup_ms; solve_ms_max; solve_ms_p50; solve_ms_p95; wall_s
+results/edge/runs/laptop_abuja_bandB_RB-CC.json,same apart from timing,,decide_ms_max; first_decide_ms; max_rss_os_mb; rss_after_imports_mb; rss_after_setup_mb; rss_peak_mb; setup_ms; wall_s
+results/edge/runs/laptop_abuja_bandB_RB-LF.json,same apart from timing,,decide_ms_max; decide_ms_p95; first_decide_ms; max_rss_os_mb; rss_after_imports_mb; rss_after_setup_mb; rss_peak_mb; setup_ms; wall_s
+results/edge/runs/laptop_abuja_survey_MPC-F.json,same apart from timing,,decide_ms_max; decide_ms_p50; decide_ms_p95; first_decide_ms; forecast_ms_max; forecast_ms_p50; forecast_ms_p95; max_rss_os_mb; rss_after_imports_mb; rss_after_setup_mb; rss_peak_mb; setup_ms; solve_ms_max; solve_ms_p50; solve_ms_p95; wall_s
+results/edge/runs/laptop_abuja_survey_MPC-PF.json,same apart from timing,,decide_ms_max; decide_ms_p50; decide_ms_p95; first_decide_ms; max_rss_os_mb; rss_after_imports_mb; rss_after_setup_mb; rss_peak_mb; setup_ms; solve_ms_max; solve_ms_p50; solve_ms_p95; wall_s
+results/edge/runs/laptop_abuja_survey_RB-CC.json,same apart from timing,,decide_ms_max; decide_ms_p50; decide_ms_p95; first_decide_ms; max_rss_os_mb; rss_after_imports_mb; rss_after_setup_mb; rss_peak_mb; setup_ms; wall_s
+results/edge/runs/laptop_abuja_survey_RB-LF.json,same apart from timing,,decide_ms_max; decide_ms_p50; decide_ms_p95; first_decide_ms; max_rss_os_mb; rss_after_imports_mb; rss_after_setup_mb; rss_peak_mb; setup_ms; wall_s
+results/edge/runs/laptop_lagos_bandA_MPC-F.json,same apart from timing,,decide_ms_max; decide_ms_p50; decide_ms_p95; first_decide_ms; forecast_ms_max; forecast_ms_p50; forecast_ms_p95; max_rss_os_mb; rss_after_imports_mb; rss_after_setup_mb; rss_peak_mb; setup_ms; solve_ms_max; solve_ms_p50; solve_ms_p95; wall_s
+results/edge/runs/laptop_lagos_bandA_MPC-PF.json,same apart from timing,,decide_ms_max; decide_ms_p50; decide_ms_p95; first_decide_ms; max_rss_os_mb; rss_after_imports_mb; rss_after_setup_mb; rss_peak_mb; setup_ms; solve_ms_max; solve_ms_p50; solve_ms_p95; wall_s
+results/edge/runs/laptop_lagos_bandA_RB-CC.json,same apart from timing,,decide_ms_max; decide_ms_p50; decide_ms_p95; first_decide_ms; max_rss_os_mb; rss_after_imports_mb; rss_after_setup_mb; rss_peak_mb; setup_ms; wall_s
+results/edge/runs/laptop_lagos_bandA_RB-LF.json,same apart from timing,,decide_ms_max; decide_ms_p50; decide_ms_p95; first_decide_ms; max_rss_os_mb; rss_after_imports_mb; rss_after_setup_mb; rss_peak_mb; setup_ms; wall_s
+results/edge/runs/laptop_lagos_bandB_MPC-F.json,same apart from timing,,decide_ms_max; decide_ms_p50; decide_ms_p95; first_decide_ms; forecast_ms_max; forecast_ms_p50; forecast_ms_p95; max_rss_os_mb; rss_after_imports_mb; rss_after_setup_mb; rss_peak_mb; setup_ms; solve_ms_max; solve_ms_p50; solve_ms_p95; wall_s
+results/edge/runs/laptop_lagos_bandB_MPC-PF.json,same apart from timing,,decide_ms_max; decide_ms_p50; decide_ms_p95; first_decide_ms; max_rss_os_mb; rss_after_imports_mb; rss_after_setup_mb; rss_peak_mb; setup_ms; solve_ms_max; solve_ms_p50; solve_ms_p95; wall_s
+results/edge/runs/laptop_lagos_bandB_RB-CC.json,same apart from timing,,decide_ms_max; decide_ms_p50; decide_ms_p95; first_decide_ms; max_rss_os_mb; rss_after_imports_mb; rss_after_setup_mb; rss_peak_mb; setup_ms; wall_s
+results/edge/runs/laptop_lagos_bandB_RB-LF.json,same apart from timing,,decide_ms_max; decide_ms_p50; decide_ms_p95; first_decide_ms; max_rss_os_mb; rss_after_imports_mb; rss_after_setup_mb; rss_peak_mb; setup_ms; wall_s
+results/figures/check_inputs.png,identical,,
+results/figures/forecast_reliability.png,identical,,
+results/figures/forecast_skill_by_lead.png,identical,,
+results/forecasts/by_lead_2025.csv,identical,,
+results/forecasts/model_files.csv,identical,,
+results/forecasts/reliability_2025.csv,identical,,
+results/forecasts/tuning_2024.csv,same apart from timing,,fit_seconds
+results/hourly/abuja_bandB_MPC-F.csv,identical,,
+results/hourly/abuja_bandB_MPC-PF.csv,identical,,
+results/hourly/abuja_bandB_RB-CC.csv,identical,,
+results/hourly/abuja_bandB_RB-LF.csv,identical,,
+results/hourly/abuja_survey_MPC-F.csv,identical,,
+results/hourly/abuja_survey_MPC-PF.csv,identical,,
+results/hourly/abuja_survey_RB-CC.csv,identical,,
+results/hourly/abuja_survey_RB-LF.csv,identical,,
+results/hourly/lagos_bandA_MPC-F.csv,identical,,
+results/hourly/lagos_bandA_MPC-PF.csv,identical,,
+results/hourly/lagos_bandA_RB-CC.csv,identical,,
+results/hourly/lagos_bandA_RB-LF.csv,identical,,
+results/hourly/lagos_bandB_MPC-F.csv,identical,,
+results/hourly/lagos_bandB_MPC-PF.csv,identical,,
+results/hourly/lagos_bandB_RB-CC.csv,identical,,
+results/hourly/lagos_bandB_RB-LF.csv,identical,,
+results/inputs_summary.csv,identical,,
+results/models/final/grid_abuja_bandB.joblib,identical,,
+results/models/final/grid_abuja_survey.joblib,identical,,
+results/models/final/grid_lagos_bandA.joblib,identical,,
+results/models/final/grid_lagos_bandB.joblib,identical,,
+results/models/final/load_abuja.joblib,identical,,
+results/models/final/load_lagos.joblib,identical,,
+results/models/final/solar_abuja.joblib,identical,,
+results/models/final/solar_lagos.joblib,identical,,
+results/models/validation/grid_abuja_bandB.joblib,identical,,
+results/models/validation/grid_abuja_survey.joblib,identical,,
+results/models/validation/grid_lagos_bandA.joblib,identical,,
+results/models/validation/grid_lagos_bandB.joblib,identical,,
+results/models/validation/load_abuja.joblib,identical,,
+results/models/validation/load_lagos.joblib,identical,,
+results/models/validation/solar_abuja.joblib,identical,,
+results/models/validation/solar_lagos.joblib,identical,,
+results/mpc/solve_logs/abuja_bandB_MPC-F.csv,same apart from timing,,solve_s
+results/mpc/solve_logs/abuja_bandB_MPC-PF.csv,same apart from timing,,solve_s
+results/mpc/solve_logs/abuja_survey_MPC-F.csv,same apart from timing,,solve_s
+results/mpc/solve_logs/abuja_survey_MPC-PF.csv,same apart from timing,,solve_s
+results/mpc/solve_logs/lagos_bandA_MPC-F.csv,same apart from timing,,solve_s
+results/mpc/solve_logs/lagos_bandA_MPC-PF.csv,same apart from timing,,solve_s
+results/mpc/solve_logs/lagos_bandB_MPC-F.csv,same apart from timing,,solve_s
+results/mpc/solve_logs/lagos_bandB_MPC-PF.csv,same apart from timing,,solve_s
+results/mpc/tuning_2024.csv,differs,cost_plus_penalties_ngn; unmet_critical_kwh,solve_ms_p95
+results/report_pack/METHODS.md,missing in rerun,,
+results/report_pack/MILESTONES.md,missing in rerun,,
+results/report_pack/RESULTS.md,missing in rerun,,
+results/report_pack/RESULTS_number_sources.csv,missing in rerun,,
+results/report_pack/environment.txt,missing in rerun,,
+results/report_pack/figures/F1_architecture.png,missing in rerun,,
+results/report_pack/figures/F2_dispatch_3day.png,identical,,
+results/report_pack/figures/F3_annual_cost.png,identical,,
+results/report_pack/figures/F4_sensitivity.png,identical,,
+results/report_pack/figures/F5_tradeoffs.png,differs,<bytes>,
+results/report_pack/figures/F6_dss_view.png,differs,<bytes>,
+results/report_pack/tables/T1_key_parameters.csv,missing in rerun,,
+results/report_pack/tables/T2_forecast_accuracy.csv,identical,,
+results/report_pack/tables/T2b_outage_model_mismatch.csv,identical,,
+results/report_pack/tables/T2c_forecast_skill_by_lead.csv,missing in rerun,,
+results/report_pack/tables/T3_annual_results.csv,same apart from timing,,solve_ms_p50; solve_ms_p95; solve_ms_max
+results/report_pack/tables/T4_sensitivity.csv,identical,,
+results/report_pack/tables/T5_compute_benchmark.csv,differs,solver_status; solves_not_optimal; fallbacks; controller_code_lines,decide_ms_p50; decide_ms_p95; decide_ms_max; forecast_ms_p50; forecast_ms_p95; forecast_ms_max; solve_ms_p50; solve_ms_p95; solve_ms_max; first_decide_ms; setup_ms; rss_after_imports_mb; rss_peak_mb; max_rss_os_mb; wall_s
+results/sensitivity/sensitivity_runs.csv,same apart from timing,,solve_ms_p50; solve_ms_p95; solve_ms_max
