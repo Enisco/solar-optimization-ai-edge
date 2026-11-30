@@ -7,3 +7,5 @@ __pycache__/
 data/processed/
 # Hourly simulation outputs, rebuilt by python -m src.run_baselines
 results/hourly/
+# Fitted forecasters (joblib), rebuilt by python -m src.run_forecasts
+results/models/

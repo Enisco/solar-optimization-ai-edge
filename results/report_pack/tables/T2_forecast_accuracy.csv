@@ -1,0 +1,27 @@
+target,scope,model,reference,n_pairs,mae_kw,rmse_kw,nmae_pct,skill_rmse_pct,note,brier,brier_skill_pct
+pv,lagos,HGB,persistence,101736,0.12639610092112358,0.18446403607039272,5.7452773145965255,28.93232508954896,daylight target hours; no NWP input (clear-sky PV and recent PV only),,
+pv,lagos,persistence,persistence,101736,0.1729310348213003,0.25956109624076906,7.860501582786376,0.0,daylight target hours; no NWP input (clear-sky PV and recent PV only),,
+pv,lagos,climatology,persistence,101736,0.1331622036932939,0.1943958543650803,6.0528274406042675,25.105935681224523,daylight target hours; no NWP input (clear-sky PV and recent PV only),,
+load_total,lagos,HGB,seasonal_naive,209664,0.0340410186337678,0.04369151517856776,12.128283255110068,31.464126289717086,"temperature forecast = actual + N(0, 1 C) (ASSUMPTION)",,
+load_total,lagos,seasonal_naive,seasonal_naive,209664,0.049228455896574576,0.06374984779979892,17.539329940411516,0.0,"temperature forecast = actual + N(0, 1 C) (ASSUMPTION)",,
+load_critical,lagos,HGB,seasonal_naive,209664,0.030103690628020062,0.038193368203603875,12.387249572524725,29.58613112243914,"temperature forecast = actual + N(0, 1 C) (ASSUMPTION)",,
+load_critical,lagos,seasonal_naive,seasonal_naive,209664,0.042649198782517106,0.05424125788346669,17.54955151231582,0.0,"temperature forecast = actual + N(0, 1 C) (ASSUMPTION)",,
+load_noncritical,lagos,HGB,seasonal_naive,209664,0.013280485879984122,0.019674383810128444,35.27065055264698,33.68449335560963,"temperature forecast = actual + N(0, 1 C) (ASSUMPTION)",,
+load_noncritical,lagos,seasonal_naive,seasonal_naive,209664,0.018308642577178895,0.029667848148443126,48.624556380595536,0.0,"temperature forecast = actual + N(0, 1 C) (ASSUMPTION)",,
+pv,abuja,HGB,persistence,97032,0.11564832295194293,0.16418640708693957,5.2567419523610415,25.6675679996902,daylight target hours; no NWP input (clear-sky PV and recent PV only),,
+pv,abuja,persistence,persistence,97032,0.14941282377368167,0.22088125286450372,6.791491989712803,0.0,daylight target hours; no NWP input (clear-sky PV and recent PV only),,
+pv,abuja,climatology,persistence,97032,0.1261045303871944,0.1723650600844607,5.732024108508837,21.96483049188631,daylight target hours; no NWP input (clear-sky PV and recent PV only),,
+load_total,abuja,HGB,seasonal_naive,209664,0.03486466809903409,0.04514784057876292,12.166304460057113,32.26209161333262,"temperature forecast = actual + N(0, 1 C) (ASSUMPTION)",,
+load_total,abuja,seasonal_naive,seasonal_naive,209664,0.05114920336449759,0.0666507745132107,17.848923134853987,0.0,"temperature forecast = actual + N(0, 1 C) (ASSUMPTION)",,
+load_critical,abuja,HGB,seasonal_naive,209664,0.030964924103159683,0.03966895849828466,12.470752014397517,30.503403046309142,"temperature forecast = actual + N(0, 1 C) (ASSUMPTION)",,
+load_critical,abuja,seasonal_naive,seasonal_naive,209664,0.04453017660493972,0.05708043305302865,17.933994856485487,0.0,"temperature forecast = actual + N(0, 1 C) (ASSUMPTION)",,
+load_noncritical,abuja,HGB,seasonal_naive,209664,0.013238830578040268,0.01955059107832523,34.59588122705889,34.176790816174076,"temperature forecast = actual + N(0, 1 C) (ASSUMPTION)",,
+load_noncritical,abuja,seasonal_naive,seasonal_naive,209664,0.018284960042316094,0.029701668029776345,47.78249122054451,0.0,"temperature forecast = actual + N(0, 1 C) (ASSUMPTION)",,
+grid_on_probability,lagos_bandA,Markov,climatology,209664,,,,,SYNTHETIC outage data from a Markov chain of the same family (near-ideal),0.13492876305422064,1.6190415181561724
+grid_on_probability,lagos_bandA,climatology,climatology,209664,,,,,SYNTHETIC outage data from a Markov chain of the same family (near-ideal),0.13714926662268867,0.0
+grid_on_probability,lagos_bandB,Markov,climatology,209664,,,,,SYNTHETIC outage data from a Markov chain of the same family (near-ideal),0.21081396495557145,3.3703225395889658
+grid_on_probability,lagos_bandB,climatology,climatology,209664,,,,,SYNTHETIC outage data from a Markov chain of the same family (near-ideal),0.21816689292163008,0.0
+grid_on_probability,abuja_bandB,Markov,climatology,209664,,,,,SYNTHETIC outage data from a Markov chain of the same family (near-ideal),0.2170095742052599,2.620979525209388
+grid_on_probability,abuja_bandB,climatology,climatology,209664,,,,,SYNTHETIC outage data from a Markov chain of the same family (near-ideal),0.22285043857207326,0.0
+grid_on_probability,abuja_survey,Markov,climatology,209664,,,,,SYNTHETIC outage data from a Markov chain of the same family (near-ideal),0.1780932118386781,2.878330873189694
+grid_on_probability,abuja_survey,climatology,climatology,209664,,,,,SYNTHETIC outage data from a Markov chain of the same family (near-ideal),0.18337124293667612,0.0

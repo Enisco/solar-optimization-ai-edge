@@ -16,6 +16,9 @@ WEATHER_CACHE_DIR = RAW_DIR / "nasa_power"
 PROCESSED_DIR = ROOT / "data" / "processed"
 RESULTS_DIR = ROOT / "results"
 FIGURES_DIR = RESULTS_DIR / "figures"
+REPORT_DIR = RESULTS_DIR / "report_pack"
+TABLES_DIR = REPORT_DIR / "tables"
+MODELS_DIR = RESULTS_DIR / "models"  # fitted forecasters (joblib), rebuilt by run_forecasts
 
 SEED = 42  # fixed seed for every random draw (brief, section 9)
 TIMEZONE = "Africa/Lagos"  # UTC+1, no daylight saving
@@ -367,4 +370,52 @@ RULES = {
     "gen_start_soc": 0.30,
     # RB-CC: the generator runs at rated output and stops once SOC reaches this value.
     "cc_stop_soc": 0.80,
+}
+
+# ---------------------------------------------------------------------------
+# Forecasting (brief, section 6.3; milestone 3)
+# A forecast is issued at the start of every hour t, using data up to and including
+# hour t (hour t itself is observed, see simulator.Observation), for hours t+1 .. t+24.
+# There is NO numerical weather prediction input (limitation; see METHODS.md).
+# ---------------------------------------------------------------------------
+FORECAST = {
+    "horizon_h": 24,  # brief, section 6.3
+    # Temperature "forecast" for the load model = actual + N(0, sd). ASSUMPTION (brief 6.3).
+    "temp_noise_sd_c": 1.0,
+    # The clear-sky index (PV / clear-sky PV) is only computed for hours whose clear-sky PV
+    # is at least this share of kWp, so dawn/dusk hours do not divide by tiny numbers.
+    # ASSUMPTION (numerical choice).
+    "csi_min_clearsky_fraction": 0.05,
+    "csi_max": 1.5,  # clip of the clear-sky index (cloud-edge spikes). ASSUMPTION.
+    # Gradient boosting (scikit-learn HistGradientBoostingRegressor). Settings tried on
+    # the 2024 validation year; the one with the lowest 2024 MAE is refitted on 2021-2024.
+    # The grid is small on purpose (edge-sized models). ASSUMPTION (design choice).
+    "hgb_grid": {
+        "learning_rate": [0.05, 0.1],
+        "max_leaf_nodes": [15, 31],
+        "max_iter": [200, 400],
+    },
+    # Fixed settings: no early stopping (it would hold out a random 10 % of rows).
+    "hgb_fixed": {"early_stopping": False},
+    # Grid availability: hour-of-day x month Markov transition estimates with Laplace
+    # (add-one) smoothing: p = (transitions + alpha) / (hours in state + 2 * alpha).
+    "laplace_alpha": 1.0,
+    # Reliability curve: equal-width probability bins.
+    "reliability_bins": 10,
+}
+
+# Model-mismatch robustness test for the outage forecaster (brief 6.3). The forecaster is
+# fitted on the scenario's own 2021-2024 series (reference outage parameters), then
+# tested on 2025 grid data generated with different parameters (same target grid hours).
+# Values are the sensitivity levels of config.OUTAGE (brief, section 7).
+OUTAGE_MISMATCH = {
+    "cases": {
+        "outage_length_x0.5": {"duration_multiplier": 0.5, "evening_factor": 1.5},
+        "outage_length_x2": {"duration_multiplier": 2.0, "evening_factor": 1.5},
+        "evening_factor_1.0": {"duration_multiplier": 1.0, "evening_factor": 1.0},
+        "evening_factor_2.0": {"duration_multiplier": 1.0, "evening_factor": 2.0},
+        "length_x2_evening_2.0": {"duration_multiplier": 2.0, "evening_factor": 2.0},
+    },
+    # Seed of the alternative series: SEED + offset + scenario number (step 1 uses +100).
+    "seed_offset": 200,
 }

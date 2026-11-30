@@ -88,3 +88,99 @@ anything that looked wrong. All results are **simulated, not measured**.
   It is needed so that the MPC can use the same simulator unchanged. Do you approve?
 - **Hour 0 known exactly (item 7).** Keep it like this (simpler; what a real inverter
   measures), or should MPC-F use a forecast for hour 0 too?
+
+## Milestone 3: forecasting models and RQ1 evaluation (table T2)
+
+**What was built**
+- Forecasters for the next 24 hours, issued every hour (`src/forecasting.py`, features in
+  `src/forecast_features.py`):
+  - **PV**: a gradient-boosting model (scikit-learn `HistGradientBoostingRegressor`), one
+    model for all 24 lead times. It uses the hour, the day of the year, the clear-sky PV,
+    how cloudy it was most recently and yesterday's PV at that hour.
+  - **Load**: two gradient-boosting models, one for the freezers (critical) and one for
+    the rest. They use the hour, the weekday, a temperature forecast and the load of the
+    same hour yesterday and last week.
+  - **Grid**: the chance that the grid is on in each of the next 24 hours, from a Markov
+    chain counted on 2021-2024, starting from whether the grid is on now.
+- Baselines: PV persistence (same hour yesterday) and climatology (hour x month average);
+  load "seasonal naive" (same hour yesterday); grid hour-of-day climatology.
+- Time split as agreed: models fitted on 2021-2023, settings chosen on 2024 only, refitted
+  on 2021-2024, scored on 2025. Fitted models are saved with joblib (needed for the
+  model-size numbers in milestone 6).
+- A simple call for the MPC (milestone 4): `load_forecaster(scenario).forecast(inputs, t)`
+  returns the next 24 hours of PV, critical load, non-critical load and P(grid on).
+- 10 new tests (61 in total, all passing), including the **no-leakage test**: all PV, load
+  and grid values after the issue hour are scrambled, and the forecasts must not change.
+- Run it with `python -m src.run_forecasts` (about 5 minutes).
+
+**Key numbers, 2025 test year, all 24 lead times together** (T2_forecast_accuracy.csv)
+
+| Target | Where | Model | MAE kW | RMSE kW | nMAE % | Skill % |
+|---|---|---|---|---|---|---|
+| PV (daylight hours) | Lagos | HGB | 0.1264 | 0.1845 | 5.75 of kWp | 28.9 vs persistence |
+| | Lagos | climatology | 0.1332 | 0.1944 | 6.05 | 25.1 |
+| | Lagos | persistence | 0.1729 | 0.2596 | 7.86 | 0 |
+| | Abuja | HGB | 0.1156 | 0.1642 | 5.26 of kWp | 25.7 vs persistence |
+| | Abuja | climatology | 0.1261 | 0.1724 | 5.73 | 22.0 |
+| | Abuja | persistence | 0.1494 | 0.2209 | 6.79 | 0 |
+| Total load | Lagos | HGB | 0.0340 | 0.0437 | 12.13 of mean load | 31.5 vs seasonal naive |
+| | Lagos | seasonal naive | 0.0492 | 0.0637 | 17.54 | 0 |
+| | Abuja | HGB | 0.0349 | 0.0451 | 12.17 | 32.3 |
+| | Abuja | seasonal naive | 0.0511 | 0.0667 | 17.85 | 0 |
+| Critical load | Lagos / Abuja | HGB | 0.0301 / 0.0310 | 0.0382 / 0.0397 | 12.39 / 12.47 | 29.6 / 30.5 |
+
+| Grid P(on) (synthetic outages) | Brier Markov | Brier climatology | Brier skill % |
+|---|---|---|---|
+| lagos_bandA | 0.1349 | 0.1371 | 1.62 |
+| lagos_bandB | 0.2108 | 0.2182 | 3.37 |
+| abuja_bandB | 0.2170 | 0.2229 | 2.62 |
+| abuja_survey | 0.1781 | 0.1834 | 2.88 |
+
+By lead time (`results/forecasts/by_lead_2025.csv`):
+- PV skill vs persistence falls from 55.6 % (Lagos) / 46.1 % (Abuja) one hour ahead to
+  25.7 % / 22.4 % at 24 hours. Against climatology the PV model is 40.7 % / 31.0 % better
+  one hour ahead, but only 0.8 % / 0.5 % better at 24 hours.
+- Grid Brier skill vs climatology: 17.5-25.8 % one hour ahead, 0.8-2.1 % from 6 hours on.
+- Load skill is flat (about 30-34 %) over all leads.
+
+Model files: PV 367 kB (Abuja) and 717 kB (Lagos), load 1,071 kB per site (two models),
+grid 5 kB per scenario.
+
+**Things that looked wrong or surprising (please read)**
+1. **Beyond a few hours, the PV model is hardly better than the hour x month average.**
+   There is no weather-forecast (NWP) input, so tomorrow's clouds cannot be predicted.
+   Its overall 25-29 % skill over persistence is mostly the advantage of an average over
+   "yesterday", which is penalised twice for a cloudy day. Say this in Chapter Four.
+2. **The grid forecast beats climatology by only 1.6-3.4 % overall.** It knows a lot about
+   the next hour or two (it sees whether the grid is on now), then quickly forgets: the
+   synthetic outages have no memory beyond the current state. This is a property of the
+   synthetic data, not a coding error. Its value for the MPC is in the first hours.
+3. **Synthetic outages flatter the grid forecaster.** It has the same form as the model
+   that made the data. In the mismatch test (`T2b_outage_model_mismatch.csv`) the Brier
+   score of the mismatched forecaster is at most 4.33 % worse than a refitted one
+   (`abuja_survey`, outages half as long); in `lagos_bandA` and `lagos_bandB` with outages
+   half as long it becomes slightly *worse than climatology* (Brier skill -0.87 % and
+   -0.27 %). In `abuja_survey` with evening factor 2.0 the mismatched model was 0.24 %
+   *better* than the refitted one: that is sampling noise, the differences are this small.
+4. **The `abuja_survey` "outages half as long" case is not a clean test:** the outage
+   generator cannot reach 6 grid hours a day with 4-hour outages, so that test year has
+   8.35 grid hours a day.
+5. **The reliability curve is good except where there are few forecasts.** In Band A,
+   forecasts of P(on) below 0.3 are rare (41 of 209,664) and too low (forecast 0.26,
+   observed 0.64). The chain estimates a restore chance for each hour and month (288
+   numbers), and in Band A there are few outages to count. A constant restore chance
+   would be steadier; I kept the hour x month form the brief asks for.
+6. **Tuning picked the smallest settings** (learning rate 0.05, 200 iterations) for every
+   model. Smaller still might do as well; the grid was not widened, to stay within the
+   brief and keep the models small for the edge device.
+7. **Bug found and fixed during this milestone:** the temperature-forecast noise first
+   reused the same 24 random numbers for every hour (a date-unit mix-up in pandas). A test
+   caught it (the noise had a spread of 0.70 C instead of 1 C). The numbers above are
+   from the corrected run.
+8. Hour 0 (the current hour) is treated as observed, as decided in milestone 2. The
+   forecaster returns hours 1-24; the MPC uses the measured values for hour 0.
+
+**Open questions for you (Sodiq)** (none block milestone 4)
+- Do you want the PV forecast evaluated over all hours (nights included) as well? I used
+  daylight hours only, which is stricter; including the nights would make every method
+  look about twice as good in MAE.

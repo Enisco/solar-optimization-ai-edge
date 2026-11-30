@@ -1,0 +1,17 @@
+stage,file,kb
+final,grid_abuja_bandB.joblib,4.8466796875
+final,grid_abuja_survey.joblib,4.8466796875
+final,grid_lagos_bandA.joblib,4.8466796875
+final,grid_lagos_bandB.joblib,4.8466796875
+final,load_abuja.joblib,1071.3779296875
+final,load_lagos.joblib,1071.3935546875
+final,solar_abuja.joblib,366.939453125
+final,solar_lagos.joblib,716.939453125
+validation,grid_abuja_bandB.joblib,4.8466796875
+validation,grid_abuja_survey.joblib,4.8466796875
+validation,grid_lagos_bandA.joblib,4.8466796875
+validation,grid_lagos_bandB.joblib,4.8466796875
+validation,load_abuja.joblib,1071.3779296875
+validation,load_lagos.joblib,1071.3623046875
+validation,solar_abuja.joblib,366.939453125
+validation,solar_lagos.joblib,716.939453125

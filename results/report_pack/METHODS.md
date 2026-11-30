@@ -226,3 +226,118 @@ not a specific installation.
 `config.METRICS`), dumped kWh. CO2 = litres x 2.32.
 - Tariffs: site and band from `config.TARIFF_NGN_PER_KWH`; `abuja_survey` uses the AEDC
   Band B rate (student decision, 2026-11-30).
+
+## 5. Forecasting (milestone 3, RQ1)
+
+Code: `src/forecast_features.py` (features), `src/forecasting.py` (models, baselines and the
+forecaster the MPC calls), `src/run_forecasts.py` (tuning, evaluation, tables). Run with
+`python -m src.run_forecasts` (about 5 minutes on the development laptop). Parameters are
+in `config.FORECAST` and `config.OUTAGE_MISMATCH`.
+
+**Limitations stated up front.**
+- There is **no numerical weather prediction (NWP) input**. The PV forecast only knows the
+  clear-sky PV of the target hour (astronomy) and recent PV. Cloudiness tomorrow is not
+  predictable from these, so the PV model cannot beat climatology by much beyond a few
+  hours ahead.
+- The **outage data are synthetic**: they come from the step-1 Markov chain (section 2.3).
+  The grid forecaster is a Markov chain of the same family, so it is close to the ideal
+  forecaster for these data. A model-mismatch test (5.5) checks how much this flatters it.
+- The temperature "forecast" used by the load model is the actual temperature plus
+  Gaussian noise, sigma = 1 C (ASSUMPTION, brief 6.3).
+
+### 5.1 Issue time, horizon and the no-leakage rule
+
+A 24 h forecast is issued at the start of every hour t, for the target hours t+1 .. t+24
+(lead 1 .. 24 h). Hour t itself is observed (section 4.1: the controller measures the
+current hour), so data up to and including hour t may be used. Features may use:
+calendar values and clear-sky PV of the target hour (known in advance); the synthetic
+temperature forecast of the target hour; and PV, load and grid state **only at hours <= t**.
+This is enforced in code: lags are taken relative to the target hour and refused if they
+would reach past t (`lagged`), and the hourly API (`known_at_issue`) blanks out PV, load and
+grid after t before any feature is built. The test `tests/test_forecasting.py` scrambles
+every PV, load and grid value after t and checks that the features and the forecasts do
+not change, and that the hourly API gives the same numbers as the batch evaluation.
+
+The temperature noise is drawn from a random generator seeded with (SEED = 42, issue hour),
+so every forecast is reproducible and does not depend on the order in which forecasts are
+made. Each issue hour gets a fresh draw for each lead.
+
+### 5.2 Models
+
+| Target | Model | Features (all for the target hour t+k unless stated) | Baselines |
+|---|---|---|---|
+| PV (kW, 2.2 kWp) | `HistGradientBoostingRegressor`, one model for all leads (lead is a feature) | hour of day; day of year as sin/cos; clear-sky PV (pvlib Ineichen, same PV chain); lead k; latest observed clear-sky index (at hour <= t, see below); PV of the same hour yesterday (t+k-24 <= t) | persistence: PV of the same hour yesterday; climatology: hour x month mean PV (fitting years) |
+| Critical load, non-critical load (kW) | one `HistGradientBoostingRegressor` each | hour of day; weekday; temperature forecast (actual + N(0, 1 C)); load at t+k-24 and t+k-168 | seasonal naive: same hour yesterday |
+| P(grid on) | two-state Markov chain, transition probabilities by hour of day x month | grid state observed at hour t | climatology: share of hours on, by hour of day (fitting years) |
+
+- Clear-sky index = PV / clear-sky PV, only for hours with clear-sky PV >= 5 % of kWp
+  (ASSUMPTION, avoids dividing by tiny numbers at dawn/dusk), clipped at 1.5 (ASSUMPTION),
+  and carried forward through the night (so at night the feature is the last daytime value).
+- The PV model is fitted on target hours with clear-sky PV > 0. Its output is clipped at 0
+  and set to 0 when the clear-sky PV of the target hour is 0 (no sun).
+- Load forecasts are clipped at 0. Total load = critical + non-critical forecast.
+- Gradient boosting settings: `random_state = 42`, no early stopping (it would hold out a
+  random 10 % of rows), squared-error loss; all other settings scikit-learn 1.9.1 defaults.
+- **Markov forecaster.** Transitions from hour h to h+1 are counted on the fitting years,
+  separately for each hour of day h and month m, with Laplace (add-one) smoothing:
+  `p_fail[h,m] = (n_on->off + 1) / (n_on + 2)`, `p_restore[h,m] = (n_off->on + 1) / (n_off + 2)`.
+  From the observed state at t (P(on) = 1 or 0) the chain is propagated:
+  `pi(t+k) = pi(t+k-1) (1 - p_fail[h,m]) + (1 - pi(t+k-1)) p_restore[h,m]`, where (h, m) are
+  the hour and month of hour t+k-1. The outage generator of step 1 has a constant
+  restore probability; the forecaster does not know this and estimates 288 values, which
+  is noisy where outages are rare (Band A; see 5.4).
+
+### 5.3 Time split and tuning
+
+- Gradient-boosting settings tried (`config.FORECAST["hgb_grid"]`): learning rate
+  {0.05, 0.1} x max leaf nodes {15, 31} x iterations {200, 400} = 8 settings per model.
+  Each was fitted on 2021-2023 and scored by MAE on all forecasts issued in 2024 (PV:
+  daylight target hours). The lowest 2024 MAE was chosen (`results/forecasts/tuning_2024.csv`).
+  2025 was not used for any choice.
+- Chosen: learning rate 0.05 and 200 iterations for every model; max leaf nodes 31 for
+  PV Lagos and both non-critical load models, 15 for the others. The chosen settings are
+  at the small end of the grid (see MILESTONES, note on tuning).
+- The chosen settings are then refitted on 2021-2024 ("final" stage, used for the 2025
+  evaluation and the 2025 MPC runs). The 2021-2023 fits are also saved ("validation"
+  stage) so that MPC settings can be chosen on 2024 without in-sample forecasts.
+  Laplace alpha = 1 is fixed, not tuned.
+- Training pairs: every issue hour whose 24 targets lie in the fitting years (lags may reach
+  into the previous days, which is information available at issue time). Evaluation pairs:
+  every issue hour from 2025-01-01 00:00 to 2025-12-30 23:00 (all 24 targets in 2025),
+  8,736 issues x 24 leads = 209,664 pairs.
+- Models are saved with joblib in `results/models/{validation,final}/` (not in git, rebuilt
+  by the script). File sizes: `results/forecasts/model_files.csv`.
+
+### 5.4 Metrics (table T2)
+
+- PV and load: MAE, RMSE (kW) over all (issue, lead) pairs of 2025; PV only over daylight
+  target hours (clear-sky PV > 0; at night every method is exactly 0).
+- nMAE: PV as % of kWp (2.2 kW); load as % of the mean actual 2025 load of that component.
+- Skill (%) = 100 x (1 - RMSE / RMSE of the reference); reference persistence for PV and
+  seasonal naive for load. Climatology rows for PV are also scored against persistence.
+- Grid: Brier score = mean of (P(on) - actual 0/1)^2; Brier skill score = 100 x (1 - BS /
+  BS of climatology). Reliability curve: 10 equal-width probability bins, mean forecast vs
+  observed frequency (`results/forecasts/reliability_2025.csv`,
+  `results/figures/forecast_reliability.png`).
+- Errors and skill by lead: `results/forecasts/by_lead_2025.csv`,
+  `results/figures/forecast_skill_by_lead.png` (checking figures, not for the report).
+- Table: `results/report_pack/tables/T2_forecast_accuracy.csv`. Its `note` column repeats
+  the limitations (no NWP; synthetic outages; synthetic temperature forecast).
+
+### 5.5 Model-mismatch test for the outage forecaster (`T2b_outage_model_mismatch.csv`)
+
+The Markov forecaster and the climatology are fitted on each scenario's own 2021-2024 grid
+series (reference parameters: scenario mean outage length, evening factor 1.5). They are
+then tested on 2025 grid data generated with `outages.simulate_grid` using other
+parameters, with the same target grid hours per day and the seed
+SEED + 200 + scenario number (`config.OUTAGE_MISMATCH`):
+mean outage length x0.5 and x2; evening factor 1.0 and 2.0; and x2 length with evening
+factor 2.0 together. For comparison, a "refitted" Markov forecaster is fitted on 2021-2024
+of the alternative series (what the forecaster would reach once it has learnt the new
+behaviour). Reported: Brier scores, Brier skill vs the (also mismatched) climatology, and the
+Brier increase of the mismatched over the refitted forecaster.
+
+Caveat: in `abuja_survey` with outage length x0.5 (4 h), the calibration of step 1 cannot
+reach 6 grid hours per day (the hourly failure probability would have to exceed 1 in some
+hours); the generated 2025 series has 8.35 h/day. That case therefore also changes the
+supply level, not only the outage length.
