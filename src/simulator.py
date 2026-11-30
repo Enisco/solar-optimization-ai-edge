@@ -6,14 +6,17 @@ to the *actual* PV, load and grid state with a fixed priority order:
 
 1. PV serves the load. Spare PV charges the battery; anything left is curtailed
    (no export: Nigerian SMEs have no net metering).
-2. The grid, if it is actually on, serves the remaining load and any planned charging.
+2. The grid, if it is actually on, serves the remaining load and any planned charging,
+   up to the controller's grid import cap (default: no cap, only the physical limit).
 3. A generator that the controller switched on serves the remaining load and any
    planned charging. It never runs below its minimum load; energy forced out by the
    minimum load that nobody asked for is recorded as "dumped".
 4. The battery discharges for any remaining deficit, down to SOC min.
-5. Fallback rule (any strategy): if a deficit is still left and the generator is off,
+5. Grid backup: if a deficit is still left and the grid is on, the grid covers it up to
+   its physical limit, even above the controller's cap (a cap never causes lost load).
+6. Fallback rule (any strategy): if a deficit is still left and the generator is off,
    the generator is started this hour.
-6. If load still cannot be met: non-critical load is shed first, then the rest is
+7. If load still cannot be met: non-critical load is shed first, then the rest is
    recorded as unmet critical load.
 
 Note on steps 3 and 4: the brief lists the battery before the generator. When the
@@ -22,9 +25,16 @@ battery only covers what the generator cannot. Otherwise the battery would empty
 while the generator idles at minimum load, which no inverter in generator mode does. When
 the generator is off, the battery comes first, as in the brief.
 
-Time step is one hour, so kW and kWh are numerically equal within an hour.
+Note on steps 2 and 5: with the default (no cap) the grid always comes before the
+battery, exactly as in the brief, and step 5 never does anything. A controller that
+wants to use the battery while the grid is on (the MPC of milestone 4, whose plan has a
+free grid import g and discharge d) sets `grid_import_max_kw` to its planned import.
+
+Time step is one hour, so kW and kWh are numerically equal within an hour. The simulator
+is written for this hourly step only.
 """
 
+import math
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -99,7 +109,13 @@ def reference_plant(battery_kwh=None):
 
 @dataclass(frozen=True)
 class Observation:
-    """What the controller can see at the start of hour `step`."""
+    """What the controller can see at the start of hour `step`.
+
+    PV and load are the *actual* values of this hour, and grid_on is the actual grid
+    state. This is a perfect "nowcast" of the hour being decided, as an inverter measures
+    it. A forecasting controller (MPC-F, milestone 4) therefore knows hour 0 exactly and
+    forecasts only hours 1-24. This is a stated modelling choice, not forecast leakage.
+    """
 
     step: int  # 0, 1, 2, ... within the simulated period
     time: pd.Timestamp  # start of the hour, local time
@@ -127,6 +143,9 @@ class Setpoints:
     gen_charge_kw: float = 0.0  # battery charging from the generator, if it is on
     charge_soc_target: float = 1.0  # grid/generator charging stops at this SOC
     shed_noncritical_kw: float = 0.0  # non-critical load dropped on purpose
+    # Most the controller wants to import from the grid this hour (load + charging).
+    # Default: no cap. Lets a controller use the battery while the grid is on.
+    grid_import_max_kw: float = math.inf
 
 
 class Controller(Protocol):
@@ -175,12 +194,13 @@ def simulate_hour(plant, sp, energy_kwh, pv_kw, load_c_kw, load_n_kw, grid_on):
         _charge_room_kw(plant, stored_after_pv, sp.charge_soc_target),
     )
 
-    # 2. Grid, if actually on: load first, then planned charging.
+    # 2. Grid, if actually on: load first, then planned charging, within the cap.
     grid_to_load = grid_to_batt = 0.0
     if grid_on:
-        grid_to_load = min(deficit, plant.grid_limit_kw)
+        grid_cap = min(plant.grid_limit_kw, max(sp.grid_import_max_kw, 0.0))
+        grid_to_load = min(deficit, grid_cap)
         deficit -= grid_to_load
-        room = plant.grid_limit_kw - grid_to_load
+        room = grid_cap - grid_to_load
         grid_to_batt = min(max(sp.grid_charge_kw, 0.0), room, ac_left)
         ac_left -= grid_to_batt
 
@@ -197,14 +217,21 @@ def simulate_hour(plant, sp, energy_kwh, pv_kw, load_c_kw, load_n_kw, grid_on):
     batt_out = min(deficit, _discharge_room_kw(plant, energy_kwh))
     deficit -= batt_out
 
-    # 5. Fallback: a deficit is left and the generator is off, so start it.
+    # 5. Grid backup: the cap is only a wish; the grid covers what the battery could not.
+    grid_backup = 0.0
+    if grid_on and deficit > tol:
+        grid_backup = min(deficit, plant.grid_limit_kw - grid_to_load - grid_to_batt)
+        grid_to_load += grid_backup
+        deficit -= grid_backup
+
+    # 6. Fallback: a deficit is left and the generator is off, so start it.
     fallback = (not sp.gen_on) and deficit > tol
     if fallback:
         gen_to_load = min(deficit, plant.gen_rated_kw)
         deficit -= gen_to_load
         gen_out = max(gen_to_load, plant.gen_min_kw)
 
-    # 6. Still short: shed non-critical first, then record unmet critical load.
+    # 7. Still short: shed non-critical first, then record unmet critical load.
     forced_shed = min(max(deficit, 0.0), load_n_kw - planned_shed)
     deficit -= forced_shed
     unmet_critical = max(deficit, 0.0)
@@ -225,6 +252,7 @@ def simulate_hour(plant, sp, energy_kwh, pv_kw, load_c_kw, load_n_kw, grid_on):
         "pv_curtailed_kw": curtailed,
         "grid_to_load_kw": grid_to_load,
         "grid_to_batt_kw": grid_to_batt,
+        "grid_backup_kw": grid_backup,
         "gen_on": int(gen_out > 0),
         "gen_fallback": int(fallback),
         "gen_kw": gen_out,
@@ -270,6 +298,7 @@ def run(plant, controller, inputs):
         row["sp_gen_on"] = int(sp.gen_on)
         row["sp_grid_charge_kw"] = sp.grid_charge_kw
         row["sp_gen_charge_kw"] = sp.gen_charge_kw
+        row["sp_grid_import_max_kw"] = sp.grid_import_max_kw
         rows.append(row)
         energy = row["energy_end_kwh"]
         gen_was_on = bool(row["gen_on"])

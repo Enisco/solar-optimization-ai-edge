@@ -122,10 +122,26 @@ them), and whether the generator ran last hour. It returns **Setpoints**:
 | `gen_charge_kw` | battery charging from the generator, if it is on | 0 |
 | `charge_soc_target` | grid/generator charging stops at this SOC | 1.0 |
 | `shed_noncritical_kw` | non-critical load dropped on purpose | 0 |
+| `grid_import_max_kw` | most grid import wanted this hour (load + charging) | no cap |
 
 The simulator caps every request at what is physically possible. The MPC controllers
 (milestone 4) plug into the same interface: they turn the first hour of their plan into
-these setpoints.
+these setpoints. In particular the MILP has a free grid import `g` and battery discharge
+`d`, so it may plan to use the battery while the grid is on (in Band A the grid costs
+NGN 209.50/kWh and battery wear NGN 44.16/kWh). It does this by setting
+`grid_import_max_kw` to its planned `g`; the battery then covers the rest of the load.
+Without this field the simulator would always take grid before battery and silently
+override such a plan. The rule-based controllers leave it at "no cap", so their results
+are exactly the grid-first order of the brief (checked: the 2025 results did not change
+when the field was added).
+
+**Hour-0 information (perfect nowcast).** The Observation holds the *actual* PV, critical
+and non-critical load and grid state of the hour being decided, as an inverter measures
+them at that moment. This suits the rule-based controllers. For MPC-F (milestone 4) it
+means hour 0 of the horizon is known exactly and only hours 1-24 are forecast. This is a
+stated modelling choice, not forecast leakage; the no-leakage test of milestone 3/4 must
+treat hour 0 as an observation. (Alternative, if the student prefers: replace hour 0 by
+the forecast as well.)
 
 ### 4.2 Plant model (one hour, dt = 1 h)
 
@@ -133,21 +149,33 @@ Fixed priority order, applied to the *actual* PV, load and grid:
 
 1. PV serves the load. Spare PV charges the battery up to SOC max (limited by the 2.5 kW
    charge power). The rest is curtailed (no export).
-2. Grid, if actually on: serves the remaining load (up to 3.0 kW), then planned charging.
+2. Grid, if actually on: serves the remaining load (up to 3.0 kW), then planned charging,
+   both within the controller's `grid_import_max_kw` (default: no cap).
 3. Generator, if commanded on: serves the remaining load (up to 2.2 kW), then planned
    charging. Output is never below the minimum load (30 % = 0.66 kW). Output forced by the
    minimum load that nothing uses is recorded as **dumped** energy; fuel is still burnt.
 4. Battery discharges for the remaining deficit, down to SOC min (10 %), max 2.5 kW.
-5. **Fallback:** if a deficit is still left and the generator is off, it is started this hour
+5. **Grid backup:** if a deficit is still left and the grid is on, the grid covers it up to
+   its 3.0 kW limit, even above the controller's cap. So a cap can never cause lost load or
+   a generator start while the grid is on. With no cap this step never does anything.
+6. **Fallback:** if a deficit is still left and the generator is off, it is started this hour
    (any strategy), serving the deficit at no less than minimum load.
-6. Remaining deficit: non-critical load is shed first, then unmet critical load is recorded.
+7. Remaining deficit: non-critical load is shed first, then unmet critical load is recorded.
 
-**Choice (documented deviation from the brief's ordering):** the brief lists the battery
+**Choice (deviation from the brief's ordering, awaiting the student's OK):** the brief lists the battery
 (3) before the generator (4). When the controller has commanded the generator on, the
 generator serves the load first and the battery only covers what the generator cannot.
 Otherwise the battery would discharge while the generator idled at minimum load; real
 inverters in generator mode pass the generator through to the load. When the generator is
-off, the battery comes first, exactly as in the brief.
+off, the battery comes first, exactly as in the brief. In the 2025 baseline runs the
+generator is only ever commanded on while the grid is off, and in `abuja_survey` only.
+
+**Addition (grid import cap, steps 2 and 5):** not in the brief's list of setpoints. It was
+added so that the MPC can plug into the simulator unchanged (section 4.1). With the
+default (no cap) the order is exactly the brief's.
+
+The time step is fixed at 1 h, so kW and kWh are numerically equal within an hour; it is
+not a configurable setting.
 
 Further rules:
 - AC charging (grid + generator) is limited to 2.5 kW (inverter/battery) and shares the
@@ -194,6 +222,7 @@ not a specific installation.
 - Renewable fraction = (PV - curtailed PV) / total load. PV that goes through the battery
   counts as used, before battery losses.
 - Generator: run hours, starts, fallback hours, litres, average loading (% of 2.2 kW over
-  running hours), share of running hours below 50 % load, dumped kWh. CO2 = litres x 2.32.
+  running hours), share of running hours below 50 % load (`gen_low_load_hours_pct`, in %, threshold
+`config.METRICS`), dumped kWh. CO2 = litres x 2.32.
 - Tariffs: site and band from `config.TARIFF_NGN_PER_KWH`; `abuja_survey` uses the AEDC
   Band B rate (student decision, 2026-11-30).

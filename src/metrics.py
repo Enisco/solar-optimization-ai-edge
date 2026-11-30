@@ -8,6 +8,8 @@ load, generator starts) are reported separately and are not part of the cost.
 import numpy as np
 import pandas as pd
 
+from src import config
+
 
 def cost_terms(hourly, prices):
     """Annual operating cost and penalty terms, NGN."""
@@ -29,6 +31,7 @@ def generator_terms(hourly, plant, prices):
     on = hourly["gen_on"] == 1
     loading = hourly.loc[on, "gen_kw"] / plant.gen_rated_kw
     litres = hourly["fuel_l"].sum()
+    low_load = loading < config.METRICS["gen_low_load_fraction"]
     return {
         "gen_hours": int(on.sum()),
         "gen_starts": int(hourly["gen_start"].sum()),
@@ -37,7 +40,7 @@ def generator_terms(hourly, plant, prices):
         "gen_kwh": hourly["gen_kw"].sum(),
         "gen_dump_kwh": hourly["gen_dump_kw"].sum(),
         "gen_avg_loading_pct": 100 * loading.mean() if on.any() else np.nan,
-        "gen_share_hours_below_50pct": float((loading < 0.5).mean()) if on.any() else np.nan,
+        "gen_low_load_hours_pct": 100 * float(low_load.mean()) if on.any() else np.nan,
         "co2_kg": litres * prices.co2_kg_per_l,
     }
 

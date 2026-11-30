@@ -40,9 +40,27 @@ def test_costs_by_hand():
     assert m["penalty_start_ngn"] == 200.0
     assert m["gen_hours"] == 1 and m["gen_starts"] == 1
     assert m["gen_avg_loading_pct"] == pytest.approx(100 * 1.1 / PLANT.gen_rated_kw)
-    assert m["gen_share_hours_below_50pct"] == 0.0
+    assert m["gen_low_load_hours_pct"] == 0.0
     assert m["co2_kg"] == pytest.approx(2 * litres)
     assert m["renewable_fraction"] == 0.0
+
+
+def test_low_load_hours_are_a_percentage():
+    # Generator at minimum load (30 % of rated) in every running hour -> 100 % below 50 %.
+    index = pd.date_range("2025-01-01", periods=3, freq="h", tz=config.TIMEZONE)
+    inputs = pd.DataFrame(
+        {"pv_kw": 0.0, "load_critical_kw": 0.2, "load_noncritical_kw": 0.0, "grid_on": 0},
+        index=index,
+    )
+
+    class AlwaysOn:
+        name = "on"
+
+        def decide(self, obs):
+            return Setpoints(gen_on=True)
+
+    m = annual_metrics(run(PLANT, AlwaysOn(), inputs), PLANT, PRICES)
+    assert m["gen_low_load_hours_pct"] == pytest.approx(100.0)
 
 
 def test_savings_against_references():

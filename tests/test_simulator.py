@@ -43,6 +43,7 @@ class RandomController:
             gen_charge_kw=float(r.uniform(-1, 4)),
             charge_soc_target=float(r.uniform(0, 1.2)),
             shed_noncritical_kw=float(r.uniform(-0.5, 1.0)),
+            grid_import_max_kw=float(r.choice([np.inf, r.uniform(-0.5, 3.5)])),
         )
 
 
@@ -168,3 +169,47 @@ def test_generator_starts_are_counted_once_per_run():
 
     hourly = run(PLANT, OnOff(), inputs)
     assert hourly["gen_start"].tolist() == [0, 1, 0, 0, 1, 0]
+
+
+def test_grid_cap_lets_battery_serve_load_while_grid_is_on():
+    # The MPC can plan "battery, not grid" in an hour with grid; the simulator obeys.
+    sp = Setpoints(grid_import_max_kw=0.0)
+    row = simulate_hour(PLANT, sp, PLANT.e_max, 0.0, 0.4, 0.1, True)
+    assert row["grid_to_load_kw"] == 0.0
+    assert row["batt_discharge_kw"] == pytest.approx(0.5)
+    assert abs(row["balance_residual_kw"]) < TOL
+
+
+def test_grid_cap_splits_load_between_grid_and_battery():
+    sp = Setpoints(grid_import_max_kw=0.3)
+    row = simulate_hour(PLANT, sp, PLANT.e_max, 0.0, 0.4, 0.1, True)
+    assert row["grid_to_load_kw"] == pytest.approx(0.3)
+    assert row["batt_discharge_kw"] == pytest.approx(0.2)
+
+
+def test_grid_cap_also_limits_grid_charging():
+    sp = Setpoints(grid_charge_kw=2.5, grid_import_max_kw=1.0)
+    row = simulate_hour(PLANT, sp, PLANT.e_min, 0.0, 0.4, 0.0, True)
+    assert row["grid_to_load_kw"] == pytest.approx(0.4)
+    assert row["grid_to_batt_kw"] == pytest.approx(0.6)
+
+
+def test_grid_backs_up_an_empty_battery_despite_cap():
+    # A cap never causes lost load or a generator start while the grid is on.
+    sp = Setpoints(grid_import_max_kw=0.0)
+    row = simulate_hour(PLANT, sp, PLANT.e_min, 0.0, 0.4, 0.1, True)
+    assert row["grid_to_load_kw"] == pytest.approx(0.5)
+    assert row["grid_backup_kw"] == pytest.approx(0.5)
+    assert row["gen_on"] == 0 and row["unmet_critical_kw"] == 0.0
+
+
+def test_default_cap_keeps_grid_first_order():
+    # No cap and a cap at the physical limit give exactly the same hour.
+    for energy in (PLANT.e_min, 0.5 * PLANT.battery_kwh, PLANT.e_max):
+        for grid_on in (True, False):
+            args = (energy, 0.2, 1.0, 0.5, grid_on)
+            a = simulate_hour(PLANT, Setpoints(grid_charge_kw=2.5), *args)
+            capped = Setpoints(grid_charge_kw=2.5, grid_import_max_kw=PLANT.grid_limit_kw)
+            b = simulate_hour(PLANT, capped, *args)
+            assert a == b
+            assert a["grid_backup_kw"] == 0.0

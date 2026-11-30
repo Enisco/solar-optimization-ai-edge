@@ -335,7 +335,8 @@ PENALTY = {
 # Plant simulator (brief, section 6.1)
 # ---------------------------------------------------------------------------
 SIMULATION = {
-    "dt_h": 1.0,  # hourly steps (brief, section 6.4: dt = 1 h)
+    # The time step is fixed at 1 h (brief, section 6.4: dt = 1 h). It is not a setting:
+    # the simulator relies on kW and kWh being numerically equal within one hour.
     # Largest allowed energy-balance error per hour, kWh (brief, section 6.1).
     "balance_tolerance_kwh": 1e-6,
     # Deficits smaller than this (kW) are rounding noise, not a reason to start the
@@ -344,6 +345,14 @@ SIMULATION = {
     # SOC comparisons in the rules ignore differences below this (floating-point noise,
     # e.g. a battery charged to exactly 80 % reading 0.7999999999). Numerical setting.
     "soc_tolerance": 1e-9,
+}
+
+# ---------------------------------------------------------------------------
+# Metrics (brief, section 8)
+# ---------------------------------------------------------------------------
+METRICS = {
+    # "Share of run hours below 50 % load": generator loading threshold (fraction of rated).
+    "gen_low_load_fraction": 0.50,
 }
 
 # ---------------------------------------------------------------------------
