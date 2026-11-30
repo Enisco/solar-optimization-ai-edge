@@ -4,6 +4,7 @@ Sans; DejaVu Sans if neither is installed), greyscale-readable, no titles in the
 F2: example 3-day dispatch, RB-LF vs MPC-F.  F3: annual cost by scenario and strategy.
 F4: sensitivity of the MPC-F saving (milestone 5).
 F5: trade-offs of cost, load not served and decision time (milestone 6).
+The 24 h schedule chart of the decision-support page (milestone 7, inside F6).
 """
 
 import matplotlib
@@ -388,3 +389,51 @@ def tradeoff_figure(runs, strategies):
     handles, labels = [handles[i] for i in order], [labels[i] for i in order]
     fig.legend(handles, labels, loc="outside upper center", ncols=len(strategies), fontsize=6)
     return save(fig, "F5_tradeoffs.png")
+
+
+# ---------------------------------------------------------------------------
+# Decision-support view chart (milestone 7; shown inside the F6 screenshot)
+# ---------------------------------------------------------------------------
+# Greyscale look of each energy source in the 24 h schedule (presentation only).
+SOURCE_STYLE = {
+    "pv_kw": {"label": "solar", "fill": "0.92", "hatch": ""},
+    "grid_kw": {"label": "grid (expected)", "fill": "0.65", "hatch": ""},
+    "battery_discharge_kw": {"label": "battery", "fill": "0.4", "hatch": "///"},
+    "generator_kw": {"label": "generator", "fill": "0.1", "hatch": ""},
+}
+
+
+def dss_schedule_figure(schedule, soc_min):
+    """Two panels for the DSS view: top, where the energy comes from each hour (stacked
+    bars) with the load and any planned shedding; bottom, battery SOC at the end of each
+    hour with the SOC floor. Returns the figure (the app shows it; nothing is saved)."""
+    set_style()
+    fig, (top, bottom) = new_figure(3.0, nrows=2, sharex=True, height_ratios=[2, 1])
+    x = np.arange(len(schedule))
+    base = np.zeros(len(schedule))
+    for col, st in SOURCE_STYLE.items():
+        vals = schedule[col].to_numpy()
+        top.bar(x, vals, 0.85, bottom=base, color=st["fill"], hatch=st["hatch"],
+                edgecolor="0.0", linewidth=0.3, label=st["label"])  # fmt: skip
+        base = base + vals
+    load = (schedule["load_critical_kw"] + schedule["load_noncritical_kw"]).to_numpy()
+    top.step(x, load, where="mid", color="0.0", linewidth=0.9, label="load")
+    shed = schedule["shed_noncritical_kw"].to_numpy()
+    if shed.max() > 0:
+        top.bar(x, -shed, 0.85, color="white", hatch="xxx", edgecolor="0.0",
+                linewidth=0.3, label="shed (non-critical)")  # fmt: skip
+    top.axhline(0, color="0.0", linewidth=0.4)
+    top.set_ylabel("kW (planned)")
+    top.legend(ncols=6, loc="upper left", fontsize=6, bbox_to_anchor=(0, 1.18))
+
+    bottom.plot(x, 100 * schedule["soc_end"].to_numpy(), color="0.0", marker="o",
+                markersize=2, linewidth=0.9)  # fmt: skip
+    bottom.axhline(100 * soc_min, color="0.4", linestyle="--", linewidth=0.6)
+    bottom.text(x[-1], 100 * soc_min, "SOC floor", ha="right", va="bottom", fontsize=6,
+                color="0.3")  # fmt: skip
+    bottom.set_ylim(0, 105)
+    bottom.set_ylabel("battery SOC (%)")
+    labels = [t.strftime("%H") for t in schedule.index]
+    bottom.set_xticks(x, labels)
+    bottom.set_xlabel("hour of day (plan starts at the left)")
+    return fig

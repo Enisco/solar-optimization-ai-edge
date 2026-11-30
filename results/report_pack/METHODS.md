@@ -745,3 +745,87 @@ laptop for comparison, and rebuilds T5 and F5. The exact command is stored in
 - The forecast time (6.4 ms median) is lower than the ~21 ms of milestone 3, which was
   measured with scikit-learn's default multi-threading: for one forecast at a time, one
   thread is faster than many.
+
+## 9. Decision-support view (milestone 7, figure F6)
+
+Brief section 6.8 asks for a minimal owner-facing "dialogue" view. It is a local Streamlit
+page (`src/dss_app.py`, run with `python -m streamlit run src/dss_app.py`). Its logic is in
+`src/dss.py`, which has no Streamlit code and is unit-tested. The view adds no new model.
+It calls the milestone-3 forecaster and the milestone-4 MPC-F exactly as the simulation
+does. All settings are in `config.DSS` and are presentation choices that change no result.
+
+### 9.1 What happens when the owner picks an hour t (2025 test year)
+
+1. **State.** Battery SOC at the start of t and whether the generator ran in t-1 are read
+   from the saved MPC-F test-year run (`results/hourly/<scenario>_MPC-F.csv`). If that file
+   is missing, SOC = `BATTERY['initial_soc']` and the generator is off. The owner can
+   override the SOC with a slider.
+2. **Observation.** The actual PV, load and grid state of hour t (hour 0 is measured, as
+   in section 4.1).
+3. **Forecast.** The model fitted on 2021-2024 (`stage="final"`) is called once through the
+   hourly API `forecast(inputs, t)` (`mpc.LiveForecastHorizon`). It sees only data up to t.
+4. **Load labels.** The forecaster predicts two load groups: refrigeration (freezers and
+   display cooler) and "other" (lights, fan, phone charging, POS/router, security light).
+   The owner can mark either group critical. `dss.relabel` sets the MILP's critical load
+   Lc to the sum of the groups marked critical and the non-critical load Ln to the rest.
+   Critical load can only go unserved at VOLL_c, and the outage reserve R[k] is computed
+   from Lc. Non-critical load can be shed at VOLL_n. The reference labels (refrigeration
+   critical) are the ones used in the whole study.
+5. **Plan.** One solve of the MPC-F MILP of section 6.2 with the scenario's 2024-chosen
+   weights (`config.MPC_WEIGHTS`), over 25 steps (hour 0 + 24 forecast hours). The view
+   shows the first 24 steps (t to t+23).
+
+### 9.2 What the view shows
+
+- **Schedule** for every hour: PV used (forecast minus curtailment); grid import g; battery
+  discharge d; generator output p (and on/off); shed non-critical load r; load; battery
+  charging; SOC at the end of the hour; and P(grid on). After hour 0 the grid values are
+  the MILP's expected values (g <= Gmax x pi), not a promise of supply.
+- **Expected cost for the day** = sum over the 24 hours shown of grid tariff x g + petrol
+  price x fuel(u, p) + wear cost x d. This is the same definition as `metrics.cost_terms`,
+  applied to the plan. Generator starts are a penalty and are not included.
+- **What to do now:** one sentence built from step 0. With the reference labels it is
+  exactly the setpoint that MPC-F gave the simulator at that hour; a test checks this at
+  the default hour.
+- **Warnings** (tolerance `DSS['warning_tolerance_kwh']` = 1e-3 kWh, ASSUMPTION, only to
+  ignore solver round-off):
+  (a) the plan leaves critical load unserved (x > 0) in some hour ("critical load at
+  risk");
+  (b) the battery is planned below the outage reserve (z > 0), so if the grid fails then,
+  the critical load depends on the generator starting;
+  (c) no feasible plan (the controller would fall back to RB-LF). This never happened in
+  the test year.
+- **SOC trajectory** with the SOC floor, and a stacked-bar chart of the sources per hour
+  (`figures.dss_schedule_figure`, greyscale like F2-F5).
+
+### 9.3 F6 screenshot
+
+`python -m src.dss_screenshot` starts the app headless and opens it in a real headless
+browser: Playwright 1.65.2 driving the installed Microsoft Edge, or Playwright's own
+Chromium if Edge is missing. It saves `figures/F6_dss_view.png`. F6 is therefore a
+**browser screenshot of the running app, not a matplotlib re-drawing**. The page is 945
+CSS px wide at device scale 2, so the PNG is 1890 px wide like the other figures (6.3 in
+at 300 dpi). Its height is 2392 px (8.0 in at 300 dpi). The hour shown is
+`DSS['default_time']`: abuja_survey, 2025-08-20 17:00, a grid-off evening when MPC-F
+started the generator in the simulated test year. This hour was picked by looking at the
+saved 2025 run so that the picture shows all four sources and a warning. It is a choice
+of illustration and selects nothing in the model.
+
+### 9.4 Numbers (simulated)
+
+- F6 hour (abuja_survey, 2025-08-20 17:00, SOC 29 % from the simulated run, grid off):
+  expected cost for the next 24 h NGN 2,039 (grid 258, petrol 1,781, battery wear 0);
+  generator 1 h, 1.12 L; nothing shed. Do now: run the generator at 1.25 kW and charge
+  the battery at 1.04 kW. Warning (b): the battery is 0.16 kWh below the reserve at 17:00.
+- Load labels at the same hour: everything critical gives NGN 2,177.53 (generator 1 h,
+  reserve 0.24 kWh short). Only "other" critical gives NGN 326.54, and nothing critical
+  gives NGN 347.58; in both cases there is no generator and no warning, because the
+  reserve is computed from critical load only. Freezers critical (reference) gives
+  NGN 2,038.97.
+- Warning frequency over the test year, one recommendation every 6 h (1,460 hours per
+  scenario, reference labels): warning (b) in 397 (27.19 %) for abuja_survey and 95
+  (6.51 %) for lagos_bandB; warning (a) in 0 for both.
+- Time per recommendation (forecast + building the MILP + solve, laptop, default threads,
+  same 1,460 hours): median 61.1 / 59.5 ms, p95 93.5 / 103.5 ms, max 907.0 / 714.9 ms
+  (abuja_survey / lagos_bandB). This is more than the 15.5 ms of T5 because the view
+  builds a new MILP for every request. These are not RQ4 benchmark numbers.

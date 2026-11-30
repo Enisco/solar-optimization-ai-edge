@@ -528,6 +528,42 @@ REPORT_FIGURE = {
 }
 
 # ---------------------------------------------------------------------------
+# Decision-support view (brief, section 6.8; milestone 7, figure F6)
+# A local Streamlit page (src/dss_app.py) that calls the real MPC-F (src/dss.py) for one
+# chosen hour. Presentation settings only: nothing here changes a result.
+# ---------------------------------------------------------------------------
+DSS = {
+    # Load groups marked critical by default: refrigeration, as in the whole study
+    # (brief, section 5). The other group is lights, fan, phone charging, POS/router and
+    # security light (config.NONCRITICAL). The owner can change this in the view.
+    "critical_groups": ["refrigeration"],
+    # The battery SOC and generator state at the chosen hour come from the saved MPC-F
+    # run of the test year (results/hourly/), so the view starts from a realistic state.
+    "state_strategy": "MPC-F",
+    # A plan value above this counts as "critical load at risk" (kWh). ASSUMPTION:
+    # chosen only to ignore solver round-off.
+    "warning_tolerance_kwh": 1e-3,
+    # Hour shown in the F6 screenshot and opened by default (ASSUMPTION, presentation):
+    # abuja_survey (6 h/day of grid) at 17:00 on 20 August 2025, a grid-off evening when
+    # MPC-F started the generator in the simulated test year. Picked by looking at the
+    # saved run so that the picture shows all four sources and a warning; it chooses
+    # nothing in the model.
+    "default_scenario": "abuja_survey",
+    "default_time": "2025-08-20 17:00",
+    # F6 screenshot (src/dss_screenshot.py): headless browser, page width in CSS pixels
+    # x scale = 1890 px, the width of the other report figures (6.3 in at 300 dpi).
+    "screenshot": {
+        "file": "F6_dss_view.png",
+        "port": 8599,
+        "browser_channel": "msedge",  # an installed Chromium browser; else Playwright's
+        "page_width_px": 945,
+        "page_height_px": 2400,  # window height; the picture is cut at the content end
+        "scale": 2,
+        "timeout_s": 120,
+    },
+}
+
+# ---------------------------------------------------------------------------
 # Edge benchmark (brief, section 6.7; milestone 6, RQ4)
 # Every strategy runs the whole 2025 test year in its own fresh process, one run after
 # the other (never in parallel), with one thread for HiGHS (MPC["solver"]["threads"]) and

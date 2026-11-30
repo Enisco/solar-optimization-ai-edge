@@ -29,3 +29,21 @@ python -m src.build_inputs       # builds hourly inputs for the 4 scenarios
 python -m pytest                 # runs the tests
 ruff check . && ruff format .    # code style checks
 ```
+
+## Decision-support view (milestone 7, figure F6)
+
+The owner-facing page shows, for one chosen hour of 2025, the MPC's plan for the next
+24 hours: grid, battery, generator and switched-off load; expected cost; battery SOC; and
+warnings. It also lets you mark load groups as critical or not. It calls the real
+forecaster and MPC, so it needs the forecasters (`python -m src.run_forecasts`). The
+battery level comes from the saved MPC-F run (`python -m src.run_mpc`); without it, the
+page starts at 50 %.
+
+```
+source .venv/bin/activate
+python -m streamlit run src/dss_app.py    # opens http://localhost:8501 in your browser
+python -m src.dss_screenshot              # saves results/report_pack/figures/F6_dss_view.png
+```
+
+The screenshot uses Microsoft Edge through Playwright. If Edge is not installed, run
+`playwright install chromium` once.

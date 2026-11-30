@@ -11,3 +11,5 @@ psutil
 ipykernel
 pytest
 ruff
+streamlit
+playwright

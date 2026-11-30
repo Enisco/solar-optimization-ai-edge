@@ -452,3 +452,61 @@ then on cost + penalties)**
 5. F5's right panel: MPC-F is cheaper, but sheds more fans/lights (19.7 kWh/yr in
    abuja_survey, 10.5 kWh/yr in lagos_bandB) than the rules (0). The freezers (critical
    load) were never short in any run.
+
+## Milestone 7: decision-support view (F6)
+
+**What was built**
+- `src/dss.py` gives the plan for any hour of 2025. It reads the battery level from the
+  simulated MPC-F year, makes the real 24-hour forecast (hourly forecaster API), applies
+  your choice of which loads are critical, and solves the real MPC-F model once. It
+  returns:
+  - the hour-by-hour schedule (grid / battery / generator / switched-off load);
+  - the expected cost for the next 24 hours;
+  - the battery SOC path;
+  - one sentence on what to do now;
+  - warnings.
+- `src/dss_app.py` is the page, built with Streamlit. Run it with
+  `python -m streamlit run src/dss_app.py` and it opens in your browser. On the page you
+  can:
+  - pick the scenario, day and hour;
+  - move the battery slider;
+  - tick which load groups are critical.
+- `src/dss_screenshot.py` makes F6. It starts the page and takes a real screenshot in a
+  headless browser (Microsoft Edge through Playwright). It is not a matplotlib copy of the
+  page. The PNG is 1890 x 2392 px.
+- `streamlit` and `playwright` were added to requirements.txt and installed. No existing
+  package version changed.
+- 7 new tests, 105 in total, all passing. One test checks that, with the normal load
+  labels, the page's "do now" step is exactly what MPC-F did at that hour in the
+  simulation. Another runs the whole page with Streamlit's test runner.
+
+**Key numbers (simulated)**
+- F6 shows abuja_survey at 17:00 on 20 August 2025. The grid is off and the battery is at
+  29 %. Expected cost for the next 24 h is NGN 2,039, of which petrol is NGN 1,781 (1 h of
+  generator, 1.12 L). Advice: run the generator at 1.25 kW and charge the battery at
+  1.04 kW. Warning: the battery is 0.16 kWh below the outage reserve.
+- The critical-load control changes the plan. If the freezers are not marked critical,
+  the generator is not started and the expected cost falls to NGN 326.54. This shows that
+  the generator start at that hour is there to protect the freezers. If everything is
+  marked critical, the cost is NGN 2,177.53.
+- A recommendation takes about 60 ms (median) on the laptop.
+
+**Things that looked wrong or need your attention**
+1. **The "battery below reserve" warning fires often.** Over the year, checked every 6 h,
+   it appears in 27.19 % of the hours in abuja_survey and 6.51 % in lagos_bandB. The
+   "critical load not covered" warning never fired, because the MPC always plans to cover
+   the freezers (with the generator if needed). In the write-up, call the reserve warning
+   an early alert, not an alarm. A stricter rule (for example, only within the next 3 h)
+   would be a design choice for you.
+2. **Only two load groups can be relabelled** (freezers, and everything else), because
+   the forecaster predicts only these two series. Relabelling single appliances would need
+   per-appliance forecasts, which is outside the decided scope.
+3. Grid bars after the current hour are expected values. For example, 0.2 kW at a 15 %
+   chance of supply means "about this much on average", not a promise. The page says so.
+   This is how the milestone-4 MILP treats an uncertain grid.
+4. The hour shown in F6 was picked by looking at the 2025 simulation, so that the picture
+   shows the generator and a warning. This is only an illustration and chooses nothing in
+   the model, but say "an example hour" in the caption.
+5. With no load marked critical, the cost (NGN 347.58) is a little higher than with only
+   "other" critical (NGN 326.54). This is not a bug. The MPC minimises cost plus penalties
+   minus the value of energy left in the battery, not cost alone.
