@@ -1,65 +1,84 @@
 # Edge-AI decision support for solar-battery operation in Nigerian SMEs
 
-Simulation code for the MIT 8212 seminar (Miva Open University). It compares rule-based
-control of a shop's solar + battery + grid + petrol generator system with a forecast-driven,
-outage-aware model predictive controller. **All results are simulated, not measured.**
+Simulation code for the MIT 8212 seminar (Miva Open University). It runs locally only.
+All results are **simulated, not measured**.
 
-Full specification: `docs/PROJECT_BRIEF.md`. Short version and rules: `CLAUDE.md`.
+## 1. Set up (once)
 
-## Folder layout
-
-```
-src/                 the code (one module per job; run as python -m src.<module>)
-  config.py          every parameter and its source: the single source of truth
-tests/               pytest tests
-data/raw/            inputs we did not make (PeopleSuN survey, NASA POWER cache)
-data/processed/      files the code builds (not in git; rebuild with build_inputs)
-results/             tables and figures the code produces
-results/report_pack/ the final hand-over (brief, section 10)
-docs/                brief, approved topic, chapters 1-2, course guideline
-```
-
-## Quick start
+Run every command from this folder (the project root). This needs Python 3.13.
 
 ```
+python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-python check_setup.py            # checks packages and the HiGHS solver
-python -m src.build_inputs       # builds hourly inputs for the 4 scenarios
-python -m pytest                 # runs the tests
-ruff check . && ruff format .    # code style checks
+python check_setup.py                  # checks the packages and the HiGHS solver
 ```
 
-## Run the whole study (milestone 8)
+In each new terminal afterwards, run `source .venv/bin/activate` first.
+
+## 2. Run the whole study
 
 ```
-source .venv/bin/activate
-python -m src.run_all --list         # the 9 steps, in order
-caffeinate -i python -m src.run_all  # everything, about 2.5 hours (Mac kept awake; leave it idle)
-python -m src.run_all --from run_mpc # start at a step
-python -m src.report_pack            # only rebuild T1, T2c, F1, environment.txt, RESULTS.md
-python -m src.check_rerun <folder>   # compare another copy's outputs with this one
+caffeinate -i python -m src.run_all    # about 2.5 h; keeps the Mac awake
 ```
 
-The hand-over is `results/report_pack/`: `RESULTS.md` (start here), `METHODS.md`,
-`tables/`, `figures/`, `environment.txt`. Every number in RESULTS.md comes from a table in
-`tables/` (see `RESULTS_number_sources.csv`); edit the text in
-`src/templates/RESULTS_template.md`, never RESULTS.md itself.
+- The first run needs internet once, to download NASA POWER weather data.
+- To see the steps, run `python -m src.run_all --list`.
+- To restart from a step, run `python -m src.run_all --from run_mpc`.
 
-## Decision-support view (milestone 7, figure F6)
+## 3. Or run one step at a time (in this order)
 
-The owner-facing page shows, for one chosen hour of 2025, the MPC's plan for the next
-24 hours: grid, battery, generator and switched-off load; expected cost; battery SOC; and
-warnings. It also lets you mark load groups as critical or not. It calls the real
-forecaster and MPC, so it needs the forecasters (`python -m src.run_forecasts`). The
-battery level comes from the saved MPC-F run (`python -m src.run_mpc`); without it, the
-page starts at 50 %.
+| Command | Time | Writes |
+|---|---|---|
+| `python -m src.build_inputs` | 1 min | `data/processed/`, `results/inputs_summary.csv` |
+| `python -m src.run_baselines` | 1 min | `results/annual_baselines.csv`, T3b |
+| `python -m src.run_forecasts` | 5 min | `results/models/`, T2, T2b |
+| `python -m src.tune_mpc` | 70 min | `results/mpc/tuning_2024.csv` |
+| `python -m src.run_mpc` | 3 min | T3, F2, F3 |
+| `python -m src.run_sensitivity` | 35 min | T4, F4 |
+| `python -m src.run_edge_benchmark` | 17 min | T5, F5 |
+| `python -m src.dss_screenshot` | 1 min | F6 |
+| `python -m src.report_pack` | 1 min | T1, T2c, F1, `environment.txt`, `RESULTS.md` |
+
+Each step prints its main numbers in the terminal.
+
+## 4. Where the results are
 
 ```
-source .venv/bin/activate
-python -m streamlit run src/dss_app.py    # opens http://localhost:8501 in your browser
-python -m src.dss_screenshot              # saves results/report_pack/figures/F6_dss_view.png
+results/report_pack/RESULTS.md      start here: results for each research question
+results/report_pack/METHODS.md      how everything was done
+results/report_pack/MILESTONES.md   notes and open questions for the student
+results/report_pack/tables/         T1-T5 (CSV)
+results/report_pack/figures/        F1-F6 (PNG)
 ```
 
-The screenshot uses Microsoft Edge through Playwright. If Edge is not installed, run
+To change the wording of `RESULTS.md`, edit `src/templates/RESULTS_template.md`, then run
+`python -m src.report_pack`.
+
+## 5. Owner dashboard (local)
+
+```
+python -m streamlit run src/dss_app.py # opens http://localhost:8501
+```
+
+This needs `run_forecasts` and `run_mpc` to have been run first.
+
+`dss_screenshot` (F6) uses Microsoft Edge. If Edge is not installed, run
 `playwright install chromium` once.
+
+## 6. Checks
+
+```
+python -m pytest -q                    # tests
+ruff check . && ruff format --check .  # code style
+python -m src.check_rerun <folder>     # compare another copy's outputs with this one
+```
+
+## Folders
+
+- `src/`: code. `src/config.py` holds every parameter and its source.
+- `tests/`: tests.
+- `data/raw/`: survey and weather inputs.
+- `data/processed/`: built inputs, not kept in git.
+- `results/`: outputs.
+- `docs/`: brief and chapters.
