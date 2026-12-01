@@ -3,7 +3,7 @@
 Every strategy goes through the same plant simulator (simulator.run) with the same
 inputs and prices; only the controller differs.
 
-- RB-LF, RB-CC: rule-based baselines (src/rule_based.py).
+- RB-LF, RB-CC, RB-SBU: rule-based baselines (src/rule_based.py).
 - MPC-F: forecast-driven, outage-aware MPC. Forecasts come from the milestone-3 models:
   the "validation" fits (2021-2023) when simulating 2024, the "final" fits (2021-2024)
   when simulating 2025, so no forecast is ever made by a model that saw its target year.
@@ -20,9 +20,10 @@ from src.inputs import load_scenario, scenario_prices
 from src.metrics import annual_metrics
 from src.mpc import ForecastHorizon, MPCController, MPCWeights, PerfectForesight
 from src.rule_based import STRATEGIES as RULE_STRATEGIES
+from src.rule_based import make_rule
 from src.simulator import check_run, reference_plant, run
 
-STRATEGIES = ["RB-LF", "RB-CC", "MPC-F", "MPC-PF"]
+STRATEGIES = ["RB-LF", "RB-CC", "RB-SBU", "MPC-F", "MPC-PF"]
 
 
 def forecast_stage(year):
@@ -48,7 +49,7 @@ def make_controller(
     (the sensitivity runs pass refitted or noisy forecasters).
     """
     if strategy in RULE_STRATEGIES:
-        return RULE_STRATEGIES[strategy]()
+        return make_rule(strategy, plant)
     weights = chosen_weights(scenario, strategy) if weights is None else weights
     if strategy == "MPC-F":
         if forecaster is None:

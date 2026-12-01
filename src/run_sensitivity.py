@@ -41,8 +41,8 @@ REFERENCE_LABELS = {
 NOTE = (
     "Simulated, not measured. Test year 2025, one factor at a time, all else at reference;"
     " MPC weights chosen on 2024 for the scenario (not re-tuned). Cost = grid + fuel +"
-    " battery wear. Outages synthetic. RB-LF, RB-CC and MPC-PF do not use forecasts, so"
-    " forecast-quality and mismatch rows share their runs with the matching set-up."
+    " battery wear. Outages synthetic. RB-LF, RB-CC, RB-SBU and MPC-PF do not use forecasts,"
+    " so forecast-quality and mismatch rows share their runs with the matching set-up."
 )
 
 
@@ -63,7 +63,7 @@ def all_jobs():
         for variant in all_variants(scenario):
             for strategy in variant.strategies:
                 jobs.setdefault(job_key(scenario, variant, strategy), (scenario, variant, strategy))
-    speed = {"MPC-PF": 0, "MPC-F": 1, "RB-CC": 2, "RB-LF": 3}
+    speed = {"MPC-PF": 0, "MPC-F": 1, "RB-CC": 2, "RB-SBU": 3, "RB-LF": 4}
     return sorted(jobs.values(), key=lambda job: speed[job[2]])
 
 
@@ -100,10 +100,11 @@ def forecaster_label(variant):
 
 
 def t4_row(scenario, factor, level, variant, results):
-    """Costs of the four strategies in one variant and what MPC-F achieved."""
-    world = {st: results[job_key(scenario, variant, st)] for st in ("RB-LF", "RB-CC", "MPC-PF")}
+    """Costs of every strategy in one variant and what MPC-F achieved."""
+    rules_and_bound = ("RB-LF", "RB-CC", "RB-SBU", "MPC-PF")
+    world = {st: results[job_key(scenario, variant, st)] for st in rules_and_bound}
     mpc = results[job_key(scenario, variant, "MPC-F")]
-    lf, cc, pf = world["RB-LF"], world["RB-CC"], world["MPC-PF"]
+    lf, cc, sbu, pf = world["RB-LF"], world["RB-CC"], world["RB-SBU"], world["MPC-PF"]
     possible = lf["cost_total_ngn"] - pf["cost_total_ngn"]
     captured = lf["cost_total_ngn"] - mpc["cost_total_ngn"]
     return {
@@ -120,10 +121,12 @@ def t4_row(scenario, factor, level, variant, results):
         "forecast_load_nmae_pct": mpc.get("forecast_load_nmae_pct", np.nan),
         "rb_lf_cost_ngn": lf["cost_total_ngn"],
         "rb_cc_cost_ngn": cc["cost_total_ngn"],
+        "rb_sbu_cost_ngn": sbu["cost_total_ngn"],
         "mpc_f_cost_ngn": mpc["cost_total_ngn"],
         "mpc_pf_cost_ngn": pf["cost_total_ngn"],
         "mpc_f_saving_vs_rb_lf_pct": saving_pct(mpc["cost_total_ngn"], lf["cost_total_ngn"]),
         "mpc_f_saving_vs_rb_cc_pct": saving_pct(mpc["cost_total_ngn"], cc["cost_total_ngn"]),
+        "mpc_f_saving_vs_rb_sbu_pct": saving_pct(mpc["cost_total_ngn"], sbu["cost_total_ngn"]),
         "mpc_f_saving_vs_rb_lf_with_penalties_pct": saving_pct(
             mpc["cost_plus_penalties_ngn"], lf["cost_plus_penalties_ngn"]
         ),
@@ -186,7 +189,13 @@ def check_reference(t4):
         print("Main results not found; reference check skipped.")
         return
     main = pd.read_csv(MAIN_RESULTS, index_col=["scenario", "strategy"])
-    columns = {"rb_lf": "RB-LF", "rb_cc": "RB-CC", "mpc_f": "MPC-F", "mpc_pf": "MPC-PF"}
+    columns = {
+        "rb_lf": "RB-LF",
+        "rb_cc": "RB-CC",
+        "rb_sbu": "RB-SBU",
+        "mpc_f": "MPC-F",
+        "mpc_pf": "MPC-PF",
+    }
     worst = 0.0
     for scenario in config.SENSITIVITY["scenarios"]:
         row = t4[(t4["scenario"] == scenario) & t4["is_reference"]].iloc[0]
@@ -213,6 +222,7 @@ def main():
         "factor",
         "level",
         "rb_lf_cost_ngn",
+        "rb_sbu_cost_ngn",
         "mpc_f_cost_ngn",
         "mpc_pf_cost_ngn",
         "mpc_f_saving_vs_rb_lf_pct",

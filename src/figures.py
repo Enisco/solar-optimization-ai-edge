@@ -27,6 +27,7 @@ FONTS = FIGURE["fonts"]
 STYLE = {
     "RB-LF": {"fill": "0.85", "hatch": "", "line": "0.55", "dash": "--"},
     "RB-CC": {"fill": "0.65", "hatch": "///", "line": "0.4", "dash": ":"},
+    "RB-SBU": {"fill": "1.0", "hatch": "...", "line": "0.5", "dash": (0, (4, 1, 1, 1))},
     "MPC-F": {"fill": "0.35", "hatch": "", "line": "0.0", "dash": "-"},
     "MPC-PF": {"fill": "0.05", "hatch": "", "line": "0.0", "dash": "-."},
 }
@@ -91,12 +92,21 @@ def save(fig, name):
 # ---------------------------------------------------------------------------
 # F3: annual cost
 # ---------------------------------------------------------------------------
+def clip_height(values, factor=4.0):
+    """Top of the F3 axis (NGN thousand). A bar more than `factor` x the median bar would
+    flatten all the others, so such bars are cut at the top and labelled with their value."""
+    values = np.sort(np.asarray(values, float))
+    ordinary = values[values <= factor * np.median(values)]
+    return ordinary.max() * 1.08
+
+
 def annual_cost_figure(table, strategies):
     """Grouped bars: operating cost (NGN thousand/yr) per scenario and strategy, with the
     cost change vs RB-LF (%) written above the MPC bars. table: (scenario, strategy) index."""
     scenarios = list(config.SCENARIOS)
     fig, ax = new_figure(2.6)
     width = 0.8 / len(strategies)
+    top = clip_height(table["cost_total_ngn"].to_numpy() / 1000)
     x = np.arange(len(scenarios))
     for i, strategy in enumerate(strategies):
         style = STYLE[strategy]
@@ -105,7 +115,7 @@ def annual_cost_figure(table, strategies):
         pos = x + (i - (len(strategies) - 1) / 2) * width
         ax.bar(
             pos,
-            cost,
+            np.minimum(cost, top),
             width * 0.92,
             color=style["fill"],
             hatch=style["hatch"],
@@ -113,6 +123,11 @@ def annual_cost_figure(table, strategies):
             linewidth=0.4,
             label=strategy,
         )
+        for p, c in zip(pos, cost, strict=True):
+            if c > top:  # clipped bar: write its value on it
+                label = {"ha": "center", "va": "top", "rotation": 90, "fontsize": 5.5}
+                box = {"facecolor": "1.0", "edgecolor": "none", "pad": 0.5}
+                ax.text(p, top * 0.98, f"{c:,.0f}", bbox=box, **label)
         if strategy.startswith("MPC"):
             for p, c, s in zip(pos, cost, rows["saving_vs_rb_lf_pct"], strict=True):
                 change = -s  # cost change vs RB-LF, % (negative = cheaper)
@@ -126,7 +141,7 @@ def annual_cost_figure(table, strategies):
                 )
     ax.set_xticks(x, [SCENARIO_LABELS[s] for s in scenarios])
     ax.set_ylabel("operating cost, 2025 (NGN thousand/yr)")
-    ax.set_ylim(0, ax.get_ylim()[1] * 1.08)
+    ax.set_ylim(0, top * 1.12)
     ax.legend(ncols=len(strategies), loc="upper left", fontsize=6)
     ax.text(
         0.99,
@@ -314,10 +329,10 @@ def sensitivity_figure(t4, scenarios):
 # F5: trade-offs (milestone 6)
 # ---------------------------------------------------------------------------
 # Marker of each strategy (presentation only); fill grey from STYLE.
-MARKERS = {"RB-LF": "o", "RB-CC": "s", "MPC-F": "^", "MPC-PF": "D"}
+MARKERS = {"RB-LF": "o", "RB-CC": "s", "RB-SBU": "v", "MPC-F": "^", "MPC-PF": "D"}
 # RB-LF and RB-CC often coincide: RB-LF is drawn smaller and on top, so both stay visible.
-MARKER_SIZE = {"RB-LF": 2.5, "RB-CC": 4.5, "MPC-F": 4, "MPC-PF": 4}
-DRAW_ORDER = ["RB-CC", "RB-LF", "MPC-F", "MPC-PF"]
+MARKER_SIZE = {"RB-LF": 2.5, "RB-CC": 4.5, "RB-SBU": 4, "MPC-F": 4, "MPC-PF": 4}
+DRAW_ORDER = ["RB-SBU", "RB-CC", "RB-LF", "MPC-F", "MPC-PF"]
 SCENARIO_LINK = {"color": "0.75", "linewidth": 0.5, "zorder": 1}
 
 
@@ -345,8 +360,9 @@ def tradeoff_points(ax, runs, strategies, x_column, link=True):
 
 def tradeoff_figure(runs, strategies):
     """Two panels sharing the y axis (2025 operating cost, NGN thousand/yr), one marker
-    per scenario x strategy from the single-thread edge benchmark (T5, laptop rows):
-    left, the median time per hourly decision (log scale; whisker to the 95th percentile);
+    per scenario x strategy from the single-thread edge benchmark (T5, laptop rows), cost
+    on a log scale: left, the median time per hourly decision (log scale; whisker to the
+    95th percentile);
     right, load not served (unmet critical + shed non-critical, kWh/yr)."""
     runs = runs.copy()
     runs["not_served_kwh"] = runs["unmet_critical_kwh"] + runs["shed_noncritical_kwh"]
@@ -367,7 +383,7 @@ def tradeoff_figure(runs, strategies):
             )  # fmt: skip
     left.set_xscale("log")
     left.set_xlabel("time per hourly decision, median (whisker: p95), ms, 1 thread")
-    left.set_ylabel("operating cost, 2025 (NGN thousand/yr)")
+    left.set_ylabel("operating cost, 2025 (NGN thousand/yr, log scale)")
     left.set_xlim(right=left.get_xlim()[1] * 8)  # room for the scenario names
     right.set_xlabel("load not served, 2025 (kWh/yr)")
     right.set_xlim(right=right.get_xlim()[1] * 1.25)  # room for the scenario names
@@ -384,7 +400,13 @@ def tradeoff_figure(runs, strategies):
     )
     for ax in (left, right):
         ax.grid(axis="x", color="0.9", linewidth=0.5)
-    left.set_ylim(0, left.get_ylim()[1] * 1.05)
+    # Log cost axis: RB-SBU in abuja_survey costs about 10x the others, which on a linear
+    # axis would squeeze every other point into the bottom fifth.
+    left.set_yscale("log")
+    top = runs["cost_total_ngn"].max() / 1000
+    ticks = [t for t in (50, 100, 200, 500, 1000, 2000) if t <= top * 1.2]
+    left.set_yticks(ticks, [f"{t:,}" for t in ticks])
+    left.minorticks_off()
     handles, labels = left.get_legend_handles_labels()
     order = [labels.index(s) for s in strategies]
     handles, labels = [handles[i] for i in order], [labels[i] for i in order]
@@ -466,7 +488,7 @@ ARCHITECTURE_BOXES = {
                  "battery SOC, warnings;\nthe owner marks loads critical or not"),
     "metrics": ((0.72, 0.09, 0.28, 0.20), "0.85",
                 "Metrics (T3-T5)\ncost, unmet load, fuel,\nbattery cycles, compute\n"
-                "also: RB-LF, RB-CC, MPC-PF"),
+                "also: RB-LF, RB-CC, RB-SBU,\nMPC-PF"),
 }  # fmt: skip
 # Arrows of F1: (from box, side, shift along that side, to box, side, shift, label,
 # label offset x, label offset y).

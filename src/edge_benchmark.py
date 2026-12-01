@@ -41,6 +41,7 @@ PACKAGES = ["numpy", "pandas", "scikit-learn", "scipy", "joblib", "threadpoolctl
 CONTROLLER_FILES = {
     "RB-LF": ["rule_based.py", "config.py"],
     "RB-CC": ["rule_based.py", "config.py"],
+    "RB-SBU": ["rule_based.py", "config.py"],
     "MPC-F": ["mpc.py", "forecasting.py", "forecast_features.py", "rule_based.py", "config.py"],
     "MPC-PF": ["mpc.py", "rule_based.py", "config.py"],
 }

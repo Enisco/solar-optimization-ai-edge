@@ -143,7 +143,7 @@ def reference_label(scenario, factor):
 
 
 def world_variants(scenario):
-    """Variants that change the physical set-up: all four strategies are run."""
+    """Variants that change the physical set-up: every strategy is run."""
     out = []
     for factor, (field, values, label) in WORLD_FACTORS.items():
         for value in values:

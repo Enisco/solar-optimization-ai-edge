@@ -744,7 +744,8 @@ laptop for comparison, and rebuilds T5 and F5. The exact command is stored in
   stays far below the 1 GB container budget of the brief, but this was measured on macOS,
   not inside the container.
 - MPC-F model files: 1,793.2 kB (Lagos scenarios) and 1,443.2 kB (Abuja scenarios).
-  Code lines a device needs: RB 326, MPC-PF 671, MPC-F 987.
+  Code lines a device needs: T5, column `controller_code_lines` (the counts include
+  config.py, so they change whenever it grows; not repeated here to avoid stale numbers).
 - The forecast time (6.4 ms median) is lower than the ~21 ms of milestone 3, which was
   measured with scikit-learn's default multi-threading: for one forecast at a time, one
   thread is faster than many.
@@ -922,26 +923,107 @@ select steps. `tune_mpc` now ends by checking that `config.MPC_WEIGHTS` equals t
 winners it has just computed, and stops the chain if not, so later steps never use stale
 weights.
 
-**Clean-clone rerun (2026-11-30).** The repository was cloned fresh at commit `3be22c6`,
-its `results/` folder deleted, and `python -m src.run_all --skip report_pack` run from
-scratch (all 8 steps finished, exit 0, about 2.5 hours). `python -m src.check_rerun`
-then compared all 94 output files with this copy (`rerun_check.csv`):
+**Clean-clone rerun (2026-11-30; corrected 2026-12-01 after the independent review).** A
+fresh clone of the repository (the same `src/` and `tests/` as the milestone-8 commit
+`0910698`; it was cloned from a work-in-progress commit later folded into `0910698`) had
+its `results/` folder deleted, and `python -m src.run_all --skip report_pack` was run from
+scratch (all 8 steps finished, exit 0, about 2.5 hours). `python -m src.check_rerun` then
+compared all 94 output files with this copy (`rerun_check.csv`):
 
-- 52 files identical byte for byte or value for value, including every input file, every
-  forecast-accuracy table (T2, T2b), T3, T4 and all sensitivity results.
-- 27 files identical apart from timing columns (solve and decision times), which depend on
-  the laptop's load at the time.
-- `mpc/tuning_2024.csv`: largest difference 7e-12 NGN (floating-point rounding); the same
-  weights won.
-- `edge/runs/laptop_abuja_bandB_MPC-PF.json`: in the rerun, 1 of 8,760 perfect-foresight
-  solves hit the 10 s solver time limit and used the fallback; the annual cost was
-  unchanged to the naira. This is a timing effect of a busy laptop, not a model difference.
-  The forecast-driven controller (MPC-F) had no time-outs in either run.
-- `edge/lines_of_code.csv` and T5 differed because the main copy's line counts predated the
-  milestone 7-8 files; they were rebuilt here from the same benchmark runs.
+- 52 files identical value for value, including every input file, the forecast-accuracy
+  tables (T2, T2b), T4 and the sensitivity tables.
+- 27 files identical apart from timing and memory columns, including T3 (its only
+  differing column is the solve time) and every MPC solve log.
+- `mpc/tuning_2024.csv`: `cost_plus_penalties_ngn` differs by at most 7e-12 NGN and
+  `unmet_critical_kwh` by at most 7e-16 kWh (floating-point rounding); the same weights won.
+- **Not reproduced: one MPC-PF solve in the edge benchmark.** In the rerun's
+  `edge/runs/laptop_abuja_bandB_MPC-PF.json`, 1 of 8,760 solves ended with HiGHS status
+  `maxTimeLimit` and used the RB-LF fallback (`fallbacks` 1; main copy 0); the annual cost
+  came out the same. The cause is the laptop going to sleep, not solver effort. The
+  measured solve time of that hour was short (all solves under 133 ms, so
+  `solves_at_time_limit`, which counts measured times of 10 s or more, stayed 0). The
+  macOS power log (`pmset -g log`) shows the laptop asleep from 18:05:06 to 18:20:10, inside
+  that run (its result file was written at 18:20:38). The benchmark's clock
+  (`time.perf_counter`) stops during sleep, but the clock HiGHS checks for its 10 s limit
+  does not, so the solve in progress "timed out". Since milestone 9, `run_all` reminds the
+  user to run it under `caffeinate -i`, which keeps a Mac awake.
+- `edge/lines_of_code.csv` and the code-lines column of T5 differed because the main
+  copy's line counts predated the milestone 7-8 files; they were rebuilt here from the
+  same benchmark runs. Memory columns (`rss`, `_mb`) are treated as timing by
+  `check_rerun`, so peak memory is not part of the reproducibility check.
 - F5 and F6 differ in pixels only (F5 plots timings; F6 is a browser screenshot).
 - 8 report-pack files were not in the rerun because `report_pack` was skipped there; they
   are rebuilt from the tables above by `python -m src.report_pack`.
 
-Conclusion: every reported result is reproducible from the code, the cached NASA POWER
-files and the PeopleSuN data with seed 42; only timing numbers vary between runs.
+Conclusion: every simulated result (inputs, forecasts, costs, sensitivity) was
+reproduced exactly from the code, the cached NASA POWER files and the PeopleSuN data with
+seed 42. Timing and memory vary between runs, and the one solver fallback above shows that
+solver status can depend on the machine's state (here, sleep), not on the model.
+
+## 11. Milestone 9: solar-first baseline (RB-SBU) and review fixes (2026-12-01)
+
+### 11.1 Why
+
+The student asked for a third baseline after milestone 4 showed that most of MPC-F's
+saving is PV that the grid-first rules waste. RB-SBU tests whether an inverter's own
+solar-first setting gets that saving without forecasts.
+
+### 11.2 The rule (`src/rule_based.py`, `SolarBatteryFirst`; parameters `config.SBU`)
+
+Source: Growatt SPF 3500/5000 ES User Manual EN (2021-09), the reference inverter's
+manual (URL in `config.py`). Program 01 "SBU priority": "Solar energy provides power to
+the loads as first priority. If solar energy is not sufficient ..., battery will supply
+power to the loads at the same time. Utility provides power to the loads only when
+battery voltage drops to either low-level warning voltage or the setting point in
+program 12." In Li mode, programs 12 and 13 are SOC points: back to utility at 50 %
+(default; range 6-95 %), back to battery mode at 95 % (default; range 10-100 %).
+
+- Grid on, battery mode: PV, then the battery serve the load; the grid covers only what
+  the battery cannot (its 2.5 kW limit, or SOC at the program-12 point). The inverter
+  switches the moment SOC crosses the point; with hourly steps the rule lets the battery
+  cover the load only down to that point within the hour (grid import cap), so SOC does
+  not overshoot below 50 % (tested).
+- Grid on, grid ("line") mode, entered at 50 % SOC: the grid serves the load; the rule
+  returns to battery mode once SOC reaches 95 %.
+- Program 14 (charger source priority) = "Only Solar": the grid never charges the battery.
+  ASSUMPTION: the manual's default could not be read from the PDF text. "Only Solar" is the
+  usual pairing with SBU; the other option ("Solar first": the grid charges when there is
+  no PV) is tried in T3b.
+- Grid off: RB-LF's generator rule (start at 30 % SOC, stop once PV covers the load).
+  Like RB-LF, the generator serves the load only.
+- No tuning on 2025: the manual's defaults were fixed before any run. On 2024 only,
+  `run_baselines` tries back-to-grid points 20/30/50/70/90 % with both charger priorities
+  (table T3b). In the three Band B scenarios no setting is cheaper than RB-LF. In
+  lagos_bandA the 50 % default is the best setting.
+
+### 11.3 What was rerun
+
+RB-SBU joins `experiments.STRATEGIES`, so `run_baselines`, `run_mpc` (T3, F3),
+`run_sensitivity` (T4, F4; 195 runs) and `run_edge_benchmark` (T5, F5) were rerun on
+2026-12-01, under `caffeinate -i`. Neither the MPC weights nor the forecasters depend on
+the baselines, so `tune_mpc` and `run_forecasts` were not rerun. MPC-F and MPC-PF costs
+in T3 are identical to milestone 8. The sensitivity reference rows reproduce T3 exactly,
+and every benchmark run reproduces its T3 cost (`cost_diff_vs_t3_ngn` = 0). All
+70,080 benchmark MPC solves were optimal, with no fallbacks (the sleep fallback of section 10.6 did
+not recur). New columns: `saving_vs_rb_sbu_pct` (T3), and `rb_sbu_cost_ngn` and
+`mpc_f_saving_vs_rb_sbu_pct` (T4). Figures: F3 cuts the one very tall bar (RB-SBU,
+abuja_survey) and writes its value on it; F5's cost axis is logarithmic.
+
+### 11.4 Review fixes (independent review of milestone 8)
+
+- `report_pack` checks every worded claim of RESULTS.md (e.g. "cheaper than all three
+  rules", "no rule sheds any") against the tables and stops if one no longer holds
+  (`claims()`; also a test). A test also checks that RESULTS.md matches a fresh render.
+- Clearer errors for a wrong table, column or empty cell in a placeholder, and for a
+  placeholder split over two lines.
+- T1 now lists the rule thresholds, the RB-SBU settings, the grid hours, outage length and
+  tariff band of each scenario, and the MPC-PF terminal factor. T1's values are read from
+  config; its source texts are typed in `report_pack.t1_rows()`.
+- `check_rerun` excuses a differing docker command only if it differs by the project
+  folder alone.
+- `run_all` prints which step failed and how to restart from it, refuses an empty
+  selection, and reminds the user about `caffeinate`.
+- RESULTS wording: RQ1 finding 4 is limited to mismatches within the same Markov model
+  family. RQ3 finding 4 is limited to outages twice as long. RQ4 finding 4 now says the
+  MPC-F/MPC-PF gap comes from information, horizon and weights. METHODS 8.5 points to
+  T5 for code lines. METHODS 10.6 is corrected (see there).

@@ -93,7 +93,7 @@ def saving_pct(cost, reference_cost):
     return 100 * (reference_cost - cost) / reference_cost
 
 
-def add_savings(table, references=("RB-LF", "RB-CC"), bound="MPC-PF"):
+def add_savings(table, references=("RB-LF", "RB-CC", "RB-SBU"), bound="MPC-PF"):
     """Add saving columns to a (scenario, strategy) table of annual metrics.
 
     saving_vs_<ref>_pct: % saving of each strategy against each rule-based reference.

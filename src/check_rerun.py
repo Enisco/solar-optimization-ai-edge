@@ -82,6 +82,18 @@ def compare_json(path_a, path_b):
     return [k for k in changed if k not in timing], timing
 
 
+def same_apart_from_root(path_a, path_b, root_a, root_b):
+    """Do the PATH_KEYS values of two JSON files match once each copy's own project
+    folder is replaced by the same placeholder? (A changed --cpus would still differ.)"""
+    a, b = flatten(json.loads(path_a.read_text())), flatten(json.loads(path_b.read_text()))
+    for key in PATH_KEYS:
+        va = str(a.get(key, "")).replace(str(root_a.resolve()), "<root>")
+        vb = str(b.get(key, "")).replace(str(root_b.resolve()), "<root>")
+        if va != vb:
+            return False
+    return True
+
+
 def compare_file(rel, here, other):
     """One row of the check table for the file `rel`."""
     a, b = here / rel, other / rel
@@ -94,7 +106,7 @@ def compare_file(rel, here, other):
         differing, timing = compare_json(a, b)
     else:
         differing, timing = ([] if a.read_bytes() == b.read_bytes() else ["<bytes>"]), []
-    if differing and set(differing) <= PATH_KEYS:
+    if differing and set(differing) <= PATH_KEYS and same_apart_from_root(a, b, here, other):
         status = "same apart from folder path"
     elif differing:
         status = "differs"

@@ -373,6 +373,26 @@ RULES = {
     "cc_stop_soc": 0.80,
 }
 
+# RB-SBU: the inverter's own "SBU priority" mode (Solar -> Battery -> Utility), added in
+# milestone 9 at the student's request as a third baseline that needs no forecast.
+# Source: Growatt SPF 3500/5000 ES User Manual EN (2021-09), program 01 "SBU priority"
+# (manual p. 15), programs 12/13 in Li mode (p. 8), program 14 (p. 16):
+# https://cdn.abicart.com/shop/ws7/129907/art41/201882041-c41bed-Growatt_SPF_3500-5000_ES_User_Manual_EN_202109.www.amss.se.pdf
+SBU = {
+    # Program 12 (Li mode): back to utility when SOC falls to this. Manual default 50 %.
+    "back_to_grid_soc": 0.50,
+    # Program 13 (Li mode): back to battery mode when SOC reaches this. Manual default 95 %.
+    "back_to_battery_soc": 0.95,
+    # Program 14 charger source priority = "Only Solar": the grid never charges the
+    # battery. ASSUMPTION (installer choice; the usual pairing with SBU, since grid
+    # charging would undo the point of running on solar first).
+    "grid_charging": False,
+    # Grid off: the generator rule is RB-LF's (start at RULES["gen_start_soc"]).
+    # Program-12 settings tried on 2024 only (run_baselines), to show that the manual
+    # default is not an unfair choice. The main runs always use back_to_grid_soc.
+    "check_back_to_grid_socs": [0.2, 0.3, 0.5, 0.7, 0.9],
+}
+
 # ---------------------------------------------------------------------------
 # Forecasting (brief, section 6.3; milestone 3)
 # A forecast is issued at the start of every hour t, using data up to and including

@@ -103,6 +103,38 @@ def test_resolve_one_cell_and_aggregates():
     assert source == {"table": "T9", "rows": "scenario=b", "column": "cost", "n_rows": 1}
 
 
+def test_resolve_names_the_placeholder_when_table_or_column_is_wrong():
+    with pytest.raises(ValueError, match="no table T7"):
+        resolve(TOY, "T7 | | cost | .0f")
+    with pytest.raises(ValueError, match="no column"):
+        resolve(TOY, "T9 | site=a | cost | .0f")
+    with pytest.raises(ValueError, match="no column"):
+        resolve(TOY, "T9 | | max(price) | .0f")
+
+
+def test_render_refuses_a_placeholder_split_over_two_lines():
+    with pytest.raises(ValueError, match="not filled"):
+        render("cost {{T9 | scenario=b |\n cost | .0f}}", TOY)
+
+
+def test_results_md_is_up_to_date_with_the_tables():
+    """The committed RESULTS.md must equal a fresh render of the template."""
+    tables = report_pack.pack_tables()
+    if not report_pack.RESULTS.exists() or not {"T1", "T2c"} <= tables.keys():
+        pytest.skip("run python -m src.report_pack first")
+    md, _ = render(report_pack.TEMPLATE.read_text(), tables)
+    assert md == report_pack.RESULTS.read_text(), "run python -m src.report_pack"
+
+
+def test_t1_has_rule_thresholds_and_scenario_bands():
+    value = t1_table().set_index("parameter")["value"]
+    assert value["Generator start (all rules, grid off)"] == show(config.RULES["gen_start_soc"])
+    sbu = [config.SBU["back_to_grid_soc"], config.SBU["back_to_battery_soc"]]
+    assert value["RB-SBU: back to grid / back to battery"] == show(sbu)
+    survey = value["abuja_survey: grid hours per day / mean outage / tariff band"]
+    assert survey.endswith(f"/ {config.SCENARIOS['abuja_survey']['band']}")
+
+
 def test_resolve_refuses_ambiguous_or_missing_rows():
     with pytest.raises(ValueError, match="2 rows"):
         resolve(TOY, "T9 | scenario=a | cost | .0f")
@@ -194,8 +226,12 @@ def test_check_rerun_statuses(tmp_path):
     write_csv(here, "results/cost.csv", base)
     write_csv(other, "results/cost.csv", base.assign(cost_total_ngn=[1.0, 2.5]))
     write_csv(here, "results/only_here.csv", base)
-    for root, mount in [(here, "/a"), (other, "/b")]:
-        (root / "results" / "status.json").write_text(json.dumps({"ran": False, "command": mount}))
+    for root, cpus in [(here, 1), (other, 1)]:
+        command = {"ran": False, "command": f"docker run --cpus={cpus} -v {root.resolve()}:/w"}
+        (root / "results" / "status.json").write_text(json.dumps(command))
+        changed = {"ran": False, "command": f"docker run --cpus={cpus + (root == other)} -v "
+                   f"{root.resolve()}:/w"}  # fmt: skip
+        (root / "results" / "changed.json").write_text(json.dumps(changed))
         (root / "results" / "fig.png").write_bytes(b"png")
     status = check_rerun.check(here, other).set_index("file")["status"]
     assert status["results/same.csv"] == "identical"
@@ -203,6 +239,7 @@ def test_check_rerun_statuses(tmp_path):
     assert status["results/cost.csv"] == "differs"
     assert status["results/only_here.csv"] == "missing in rerun"
     assert status["results/status.json"] == "same apart from folder path"
+    assert status["results/changed.json"] == "differs"  # --cpus changed, not just the folder
     assert status["results/fig.png"] == "identical"
 
 
@@ -213,3 +250,11 @@ def test_timing_columns_are_only_times_and_memory():
                "mip_gap_max", "battery_efc", "fallbacks"]  # fmt: skip
     assert all(check_rerun.TIMING_COLUMN.search(c) for c in timing)
     assert not any(check_rerun.TIMING_COLUMN.search(c) for c in results)
+
+
+def test_every_worded_claim_of_results_holds():
+    tables = report_pack.pack_tables()
+    if not {"T3", "T3b", "T4", "T5"} <= tables.keys():
+        pytest.skip("pack tables missing")
+    broken = [claim for claim, holds in report_pack.claims(tables) if not holds]
+    assert broken == []

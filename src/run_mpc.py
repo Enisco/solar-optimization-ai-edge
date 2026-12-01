@@ -36,6 +36,7 @@ T3_COLUMNS = [
     "cost_wear_ngn",
     "saving_vs_rb_lf_pct",
     "saving_vs_rb_cc_pct",
+    "saving_vs_rb_sbu_pct",
     "pf_saving_captured_pct",
     "unmet_critical_kwh",
     "unmet_critical_hours",
@@ -88,7 +89,7 @@ def run_all():
     order = pd.MultiIndex.from_product([list(config.SCENARIOS), STRATEGIES])
     table = metrics_table(rows).reindex(order)
     table.index.names = ["scenario", "strategy"]
-    return add_savings(table, references=("RB-LF", "RB-CC"))
+    return add_savings(table)
 
 
 def read_hourly(scenario, strategy):
@@ -117,13 +118,18 @@ def make_figures(table):
     print(f"F2 window ({F2_SCENARIO}): {window.start} to {window.stop}")
 
 
-def main():
-    table = run_all()
-    table.to_csv(ALL_METRICS)
+def write_t3(table):
+    """Table T3: the report columns of the main results, plus the note."""
     t3 = table[T3_COLUMNS].copy()
     t3["note"] = NOTE
     config.TABLES_DIR.mkdir(parents=True, exist_ok=True)
     t3.to_csv(T3, float_format="%.4f")
+
+
+def main():
+    table = run_all()
+    table.to_csv(ALL_METRICS)
+    write_t3(table)
     show = [
         "cost_total_ngn",
         "saving_vs_rb_lf_pct",

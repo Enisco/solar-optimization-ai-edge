@@ -1,4 +1,4 @@
-Environment of the simulation runs (written by python -m src.report_pack)
+Environment of the project's virtual environment, recorded by python -m src.report_pack (the simulations ran on this machine and venv)
 Python: 3.13.18 (CPython)
 OS: macOS-26.4.1-arm64-arm-64bit-Mach-O
 CPU: Apple M1 Pro, arm64, 8 logical cores

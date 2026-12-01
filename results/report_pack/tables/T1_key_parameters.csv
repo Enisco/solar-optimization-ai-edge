@@ -58,7 +58,20 @@ Forecast,Laplace smoothing (Markov grid model),1,,Brief s.6.3 (add-one)
 MPC,Horizon MPC-F / MPC-PF,25 / 48,steps of 1 h,"Brief s.6.4, s.6.5 (MPC-F: hour 0 + 24 forecast hours)"
 MPC,HiGHS threads / MIP gap / time limit (s),1 / 0.01 / 10,,Brief s.6.4
 MPC,lagos_bandA: MPC-F reserve penalty / N / terminal factor,300 / 12 / 2,NGN/kWh/h / h / x tariff,Chosen on 2024 (src/tune_mpc.py)
+MPC,lagos_bandA: MPC-PF terminal factor,1,x tariff,Chosen on 2024 (src/tune_mpc.py)
 MPC,lagos_bandB: MPC-F reserve penalty / N / terminal factor,1000 / 12 / 2,NGN/kWh/h / h / x tariff,Chosen on 2024 (src/tune_mpc.py)
+MPC,lagos_bandB: MPC-PF terminal factor,1,x tariff,Chosen on 2024 (src/tune_mpc.py)
 MPC,abuja_bandB: MPC-F reserve penalty / N / terminal factor,100 / 12 / 1,NGN/kWh/h / h / x tariff,Chosen on 2024 (src/tune_mpc.py)
+MPC,abuja_bandB: MPC-PF terminal factor,1,x tariff,Chosen on 2024 (src/tune_mpc.py)
 MPC,abuja_survey: MPC-F reserve penalty / N / terminal factor,300 / 12 / 2,NGN/kWh/h / h / x tariff,Chosen on 2024 (src/tune_mpc.py)
+MPC,abuja_survey: MPC-PF terminal factor,2,x tariff,Chosen on 2024 (src/tune_mpc.py)
+Scenarios,lagos_bandA: grid hours per day / mean outage / tariff band,20 / 2 / A,h / h / -,NERC band minimum hours (brief s.4)
+Scenarios,lagos_bandB: grid hours per day / mean outage / tariff band,16 / 3 / B,h / h / -,NERC band minimum hours (brief s.4)
+Scenarios,abuja_bandB: grid hours per day / mean outage / tariff band,16 / 3 / B,h / h / -,NERC band minimum hours (brief s.4)
+Scenarios,abuja_survey: grid hours per day / mean outage / tariff band,6 / 8 / B,h / h / -,PeopleSuN FCT median grid hours (brief s.4); billed at Band B (student decision)
+Rules,RB-LF/RB-CC: grid charges battery to,1,SOC,"ASSUMPTION (brief s.6.2, installer grid-first setting)"
+Rules,"Generator start (all rules, grid off)",0.3,SOC,ASSUMPTION (brief s.6.2)
+Rules,RB-CC: generator stops at,0.8,SOC,ASSUMPTION (brief s.6.2)
+Rules,RB-SBU: back to grid / back to battery,0.5 / 0.95,SOC,"Growatt SPF 3500/5000 ES manual, programs 12/13 (Li defaults)"
+Rules,RB-SBU: grid charges battery,no,,ASSUMPTION (program 14 = Only Solar)
 Simulator,Energy balance tolerance per hour,1e-06,kWh,Brief s.6.1

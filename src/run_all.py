@@ -11,7 +11,7 @@ process from the project root with the same Python. The chain stops at the first
 that fails, so later steps never use stale inputs. Steps (brief, sections 4-10):
 
 1. build_inputs        hourly 2021-2025 inputs for the 4 scenarios (step 1)
-2. run_baselines       RB-LF and RB-CC, 2025 (milestone 2)
+2. run_baselines       RB-LF, RB-CC, RB-SBU, 2025 (milestones 2, 9)
 3. run_forecasts       forecasters and RQ1 table T2 (milestone 3)
 4. tune_mpc            MPC weights on 2024; stops if config.MPC_WEIGHTS differs (milestone 4)
 5. run_mpc             main 4 x 4 results, T3, F2, F3 (milestone 4)
@@ -74,10 +74,19 @@ def main():
             print(f"{i}. {name:<20} ~{minutes:>3} min  {makes}")
         return
     todo = select_steps(args.start, args.only, args.skip)
+    if not todo:
+        sys.exit("No step selected: check --from, --only and --skip (see --list).")
     print(f"Project root: {config.ROOT}\nSteps: {', '.join(todo)}", flush=True)
+    print("Tip: on a Mac, start with 'caffeinate -i' so the laptop does not sleep (sleep"
+          " can stop a solve at its time limit).", flush=True)  # fmt: skip
     for name in todo:
         print(f"\n=== {name} ===", flush=True)
-        seconds = run_step(name)
+        try:
+            seconds = run_step(name)
+        except subprocess.CalledProcessError as error:
+            again = f"python -m src.run_all --from {name}"
+            sys.exit(f"\nStep {name} failed (exit code {error.returncode}); see the messages"
+                     f" above. Fix it, then rerun with: {again}")  # fmt: skip
         print(f"=== {name} done in {seconds / 60:.1f} min ===", flush=True)
     print("\nAll steps finished.")
 

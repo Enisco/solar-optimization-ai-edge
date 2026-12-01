@@ -5,7 +5,7 @@ import pandas as pd
 import pytest
 
 from src import config
-from src.rule_based import CycleCharging, LoadFollowing
+from src.rule_based import CycleCharging, LoadFollowing, SolarBatteryFirst
 from src.simulator import Setpoints, check_run, reference_plant, run, simulate_hour
 
 PLANT = reference_plant()
@@ -47,7 +47,9 @@ class RandomController:
         )
 
 
-@pytest.mark.parametrize("controller", [LoadFollowing(), CycleCharging(), RandomController(7)])
+@pytest.mark.parametrize(
+    "controller", [LoadFollowing(), CycleCharging(), SolarBatteryFirst(PLANT), RandomController(7)]
+)
 def test_energy_balance_and_soc_bounds_every_hour(controller):
     hourly = run(PLANT, controller, random_inputs(24 * 60, seed=3))
     assert np.abs(hourly["balance_residual_kw"]).max() < TOL

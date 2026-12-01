@@ -78,232 +78,268 @@ n,section,value,table,rows,column,n_rows
 77,"RQ1. How accurately can solar output, demand and grid availability be forecast 24 h ahead?",4.33,T2b,,max(brier_increase_from_mismatch_pct),24
 78,"RQ1. How accurately can solar output, demand and grid availability be forecast 24 h ahead?",-0.87,T2b,scenario=lagos_bandA; mismatch_case=outage_length_x0.5,bss_mismatched_vs_climatology_pct,1
 79,"RQ1. How accurately can solar output, demand and grid availability be forecast 24 h ahead?",-0.27,T2b,scenario=lagos_bandB; mismatch_case=outage_length_x0.5,bss_mismatched_vs_climatology_pct,1
-80,RQ2. How much can the system reduce energy cost while meeting critical demand?,1000,T1,"parameter=Value of lost load, non-critical",value,1
-81,RQ2. How much can the system reduce energy cost while meeting critical demand?,200,T1,parameter=Start cost (penalty),value,1
-82,RQ2. How much can the system reduce energy cost while meeting critical demand?,"290,259",T3,scenario=lagos_bandA; strategy=RB-LF,cost_total_ngn,1
-83,RQ2. How much can the system reduce energy cost while meeting critical demand?,"290,259",T3,scenario=lagos_bandA; strategy=RB-CC,cost_total_ngn,1
-84,RQ2. How much can the system reduce energy cost while meeting critical demand?,"118,442",T3,scenario=lagos_bandA; strategy=MPC-F,cost_total_ngn,1
-85,RQ2. How much can the system reduce energy cost while meeting critical demand?,"101,205",T3,scenario=lagos_bandA; strategy=MPC-PF,cost_total_ngn,1
-86,RQ2. How much can the system reduce energy cost while meeting critical demand?,59.19,T3,scenario=lagos_bandA; strategy=MPC-F,saving_vs_rb_lf_pct,1
-87,RQ2. How much can the system reduce energy cost while meeting critical demand?,90.88,T3,scenario=lagos_bandA; strategy=MPC-F,pf_saving_captured_pct,1
-88,RQ2. How much can the system reduce energy cost while meeting critical demand?,"290,259",T3,scenario=lagos_bandA; strategy=RB-LF,cost_plus_penalties_ngn,1
-89,RQ2. How much can the system reduce energy cost while meeting critical demand?,"118,957",T3,scenario=lagos_bandA; strategy=MPC-F,cost_plus_penalties_ngn,1
-90,RQ2. How much can the system reduce energy cost while meeting critical demand?,0,T3,scenario=lagos_bandA,sum(unmet_critical_kwh),4
-91,RQ2. How much can the system reduce energy cost while meeting critical demand?,"102,947",T3,scenario=lagos_bandB; strategy=RB-LF,cost_total_ngn,1
-92,RQ2. How much can the system reduce energy cost while meeting critical demand?,"102,947",T3,scenario=lagos_bandB; strategy=RB-CC,cost_total_ngn,1
-93,RQ2. How much can the system reduce energy cost while meeting critical demand?,"79,663",T3,scenario=lagos_bandB; strategy=MPC-F,cost_total_ngn,1
-94,RQ2. How much can the system reduce energy cost while meeting critical demand?,"63,363",T3,scenario=lagos_bandB; strategy=MPC-PF,cost_total_ngn,1
-95,RQ2. How much can the system reduce energy cost while meeting critical demand?,22.62,T3,scenario=lagos_bandB; strategy=MPC-F,saving_vs_rb_lf_pct,1
-96,RQ2. How much can the system reduce energy cost while meeting critical demand?,58.82,T3,scenario=lagos_bandB; strategy=MPC-F,pf_saving_captured_pct,1
-97,RQ2. How much can the system reduce energy cost while meeting critical demand?,"102,947",T3,scenario=lagos_bandB; strategy=RB-LF,cost_plus_penalties_ngn,1
-98,RQ2. How much can the system reduce energy cost while meeting critical demand?,"91,540",T3,scenario=lagos_bandB; strategy=MPC-F,cost_plus_penalties_ngn,1
-99,RQ2. How much can the system reduce energy cost while meeting critical demand?,0,T3,scenario=lagos_bandB,sum(unmet_critical_kwh),4
-100,RQ2. How much can the system reduce energy cost while meeting critical demand?,"100,519",T3,scenario=abuja_bandB; strategy=RB-LF,cost_total_ngn,1
-101,RQ2. How much can the system reduce energy cost while meeting critical demand?,"100,519",T3,scenario=abuja_bandB; strategy=RB-CC,cost_total_ngn,1
-102,RQ2. How much can the system reduce energy cost while meeting critical demand?,"66,678",T3,scenario=abuja_bandB; strategy=MPC-F,cost_total_ngn,1
-103,RQ2. How much can the system reduce energy cost while meeting critical demand?,"58,190",T3,scenario=abuja_bandB; strategy=MPC-PF,cost_total_ngn,1
-104,RQ2. How much can the system reduce energy cost while meeting critical demand?,33.67,T3,scenario=abuja_bandB; strategy=MPC-F,saving_vs_rb_lf_pct,1
-105,RQ2. How much can the system reduce energy cost while meeting critical demand?,79.95,T3,scenario=abuja_bandB; strategy=MPC-F,pf_saving_captured_pct,1
-106,RQ2. How much can the system reduce energy cost while meeting critical demand?,"100,519",T3,scenario=abuja_bandB; strategy=RB-LF,cost_plus_penalties_ngn,1
-107,RQ2. How much can the system reduce energy cost while meeting critical demand?,"67,406",T3,scenario=abuja_bandB; strategy=MPC-F,cost_plus_penalties_ngn,1
-108,RQ2. How much can the system reduce energy cost while meeting critical demand?,0,T3,scenario=abuja_bandB,sum(unmet_critical_kwh),4
-109,RQ2. How much can the system reduce energy cost while meeting critical demand?,"195,745",T3,scenario=abuja_survey; strategy=RB-LF,cost_total_ngn,1
-110,RQ2. How much can the system reduce energy cost while meeting critical demand?,"204,698",T3,scenario=abuja_survey; strategy=RB-CC,cost_total_ngn,1
-111,RQ2. How much can the system reduce energy cost while meeting critical demand?,"100,163",T3,scenario=abuja_survey; strategy=MPC-F,cost_total_ngn,1
-112,RQ2. How much can the system reduce energy cost while meeting critical demand?,"63,281",T3,scenario=abuja_survey; strategy=MPC-PF,cost_total_ngn,1
-113,RQ2. How much can the system reduce energy cost while meeting critical demand?,48.83,T3,scenario=abuja_survey; strategy=MPC-F,saving_vs_rb_lf_pct,1
-114,RQ2. How much can the system reduce energy cost while meeting critical demand?,72.16,T3,scenario=abuja_survey; strategy=MPC-F,pf_saving_captured_pct,1
-115,RQ2. How much can the system reduce energy cost while meeting critical demand?,"201,945",T3,scenario=abuja_survey; strategy=RB-LF,cost_plus_penalties_ngn,1
-116,RQ2. How much can the system reduce energy cost while meeting critical demand?,"122,890",T3,scenario=abuja_survey; strategy=MPC-F,cost_plus_penalties_ngn,1
-117,RQ2. How much can the system reduce energy cost while meeting critical demand?,0,T3,scenario=abuja_survey,sum(unmet_critical_kwh),4
-118,RQ2. How much can the system reduce energy cost while meeting critical demand?,22.62,T3,strategy=MPC-F,min(saving_vs_rb_lf_pct),4
-119,RQ2. How much can the system reduce energy cost while meeting critical demand?,59.19,T3,strategy=MPC-F,max(saving_vs_rb_lf_pct),4
-120,RQ2. How much can the system reduce energy cost while meeting critical demand?,58.82,T3,strategy=MPC-F,min(pf_saving_captured_pct),4
-121,RQ2. How much can the system reduce energy cost while meeting critical demand?,90.88,T3,strategy=MPC-F,max(pf_saving_captured_pct),4
-122,RQ2. How much can the system reduce energy cost while meeting critical demand?,0,T3,,max(unmet_critical_kwh),16
-123,RQ2. How much can the system reduce energy cost while meeting critical demand?,16,T3,,count(cost_total_ngn),16
-124,RQ2. How much can the system reduce energy cost while meeting critical demand?,59.19,T3,scenario=lagos_bandA; strategy=MPC-F,saving_vs_rb_lf_pct,1
-125,RQ2. How much can the system reduce energy cost while meeting critical demand?,48.83,T3,scenario=abuja_survey; strategy=MPC-F,saving_vs_rb_lf_pct,1
-126,RQ2. How much can the system reduce energy cost while meeting critical demand?,22.62,T3,scenario=lagos_bandB; strategy=MPC-F,saving_vs_rb_lf_pct,1
-127,RQ2. How much can the system reduce energy cost while meeting critical demand?,"1,354",T3,scenario=lagos_bandA; strategy=RB-LF,pv_curtailed_kwh,1
-128,RQ2. How much can the system reduce energy cost while meeting critical demand?,278,T3,scenario=lagos_bandA; strategy=MPC-F,pv_curtailed_kwh,1
-129,RQ2. How much can the system reduce energy cost while meeting critical demand?,0.47,T3,scenario=lagos_bandA; strategy=RB-LF,renewable_fraction,1
-130,RQ2. How much can the system reduce energy cost while meeting critical demand?,0.90,T3,scenario=lagos_bandA; strategy=MPC-F,renewable_fraction,1
-131,RQ2. How much can the system reduce energy cost while meeting critical demand?,"280,132",T3,scenario=lagos_bandA; strategy=RB-LF,cost_grid_ngn,1
-132,RQ2. How much can the system reduce energy cost while meeting critical demand?,"71,748",T3,scenario=lagos_bandA; strategy=MPC-F,cost_grid_ngn,1
-133,RQ2. How much can the system reduce energy cost while meeting critical demand?,58,T3,scenario=abuja_survey; strategy=RB-LF,gen_hours,1
-134,RQ2. How much can the system reduce energy cost while meeting critical demand?,15,T3,scenario=abuja_survey; strategy=MPC-F,gen_hours,1
-135,RQ2. How much can the system reduce energy cost while meeting critical demand?,54.52,T3,scenario=abuja_survey; strategy=RB-LF,fuel_l,1
-136,RQ2. How much can the system reduce energy cost while meeting critical demand?,18.74,T3,scenario=abuja_survey; strategy=MPC-F,fuel_l,1
-137,RQ2. How much can the system reduce energy cost while meeting critical demand?,30.00,T3,scenario=abuja_survey; strategy=RB-LF,gen_avg_loading_pct,1
-138,RQ2. How much can the system reduce energy cost while meeting critical demand?,77.04,T3,scenario=abuja_survey; strategy=MPC-F,gen_avg_loading_pct,1
-139,RQ2. How much can the system reduce energy cost while meeting critical demand?,100,T3,scenario=abuja_survey; strategy=RB-LF,gen_low_load_hours_pct,1
-140,RQ2. How much can the system reduce energy cost while meeting critical demand?,0,T3,scenario=abuja_survey; strategy=MPC-F,gen_low_load_hours_pct,1
-141,RQ2. How much can the system reduce energy cost while meeting critical demand?,-4.57,T3,scenario=abuja_survey; strategy=RB-CC,saving_vs_rb_lf_pct,1
-142,RQ2. How much can the system reduce energy cost while meeting critical demand?,5.12,T1,parameter=Capacity,value,1
-143,RQ2. How much can the system reduce energy cost while meeting critical demand?,10.48,T3,scenario=lagos_bandB; strategy=MPC-F,shed_noncritical_kwh,1
-144,RQ2. How much can the system reduce energy cost while meeting critical demand?,19.73,T3,scenario=abuja_survey; strategy=MPC-F,shed_noncritical_kwh,1
-145,RQ2. How much can the system reduce energy cost while meeting critical demand?,22.62,T4,scenario=lagos_bandB; factor=fuel_price; is_reference=True,mpc_f_saving_vs_rb_lf_pct,1
-146,RQ2. How much can the system reduce energy cost while meeting critical demand?,11.08,T4,scenario=lagos_bandB; factor=fuel_price; is_reference=True,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
-147,RQ2. How much can the system reduce energy cost while meeting critical demand?,48.83,T4,scenario=abuja_survey; factor=fuel_price; is_reference=True,mpc_f_saving_vs_rb_lf_pct,1
-148,RQ2. How much can the system reduce energy cost while meeting critical demand?,39.15,T4,scenario=abuja_survey; factor=fuel_price; is_reference=True,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
-149,RQ2. How much can the system reduce energy cost while meeting critical demand?,6,T3,strategy=MPC-F,sum(gen_fallback_hours),4
-150,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",22.62,T4,scenario=lagos_bandB; factor=fuel_price; is_reference=True,mpc_f_saving_vs_rb_lf_pct,1
-151,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",11.08,T4,scenario=lagos_bandB; factor=fuel_price; is_reference=True,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
-152,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",48.83,T4,scenario=abuja_survey; factor=fuel_price; is_reference=True,mpc_f_saving_vs_rb_lf_pct,1
-153,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",39.15,T4,scenario=abuja_survey; factor=fuel_price; is_reference=True,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
-154,"RQ3. How well does it perform under uncertain solar, grid availability and demand?","NGN 1,200.00/L",T4,"scenario=lagos_bandB; factor=fuel_price; level=NGN 1,200.00/L",level,1
-155,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",26.15,T4,"scenario=lagos_bandB; factor=fuel_price; level=NGN 1,200.00/L",mpc_f_saving_vs_rb_lf_pct,1
-156,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",14.73,T4,"scenario=lagos_bandB; factor=fuel_price; level=NGN 1,200.00/L",mpc_f_saving_vs_rb_lf_with_penalties_pct,1
-157,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",25.21,T4,"scenario=abuja_survey; factor=fuel_price; level=NGN 1,200.00/L",mpc_f_saving_vs_rb_lf_pct,1
-158,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",12.62,T4,"scenario=abuja_survey; factor=fuel_price; level=NGN 1,200.00/L",mpc_f_saving_vs_rb_lf_with_penalties_pct,1
-159,"RQ3. How well does it perform under uncertain solar, grid availability and demand?","NGN 2,500.00/L",T4,"scenario=lagos_bandB; factor=fuel_price; level=NGN 2,500.00/L",level,1
-160,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",13.24,T4,"scenario=lagos_bandB; factor=fuel_price; level=NGN 2,500.00/L",mpc_f_saving_vs_rb_lf_pct,1
-161,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",1.55,T4,"scenario=lagos_bandB; factor=fuel_price; level=NGN 2,500.00/L",mpc_f_saving_vs_rb_lf_with_penalties_pct,1
-162,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",54.92,T4,"scenario=abuja_survey; factor=fuel_price; level=NGN 2,500.00/L",mpc_f_saving_vs_rb_lf_pct,1
-163,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",47.22,T4,"scenario=abuja_survey; factor=fuel_price; level=NGN 2,500.00/L",mpc_f_saving_vs_rb_lf_with_penalties_pct,1
-164,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",57.46,T4,scenario=lagos_bandB; factor=grid_band; level=Band A,mpc_f_saving_vs_rb_lf_pct,1
-165,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",56.43,T4,scenario=lagos_bandB; factor=grid_band; level=Band A,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
-166,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",65.65,T4,scenario=abuja_survey; factor=grid_band; level=Band A,mpc_f_saving_vs_rb_lf_pct,1
-167,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",65.17,T4,scenario=abuja_survey; factor=grid_band; level=Band A,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
-168,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",11.09,T4,scenario=lagos_bandB; factor=grid_band; level=Band C,mpc_f_saving_vs_rb_lf_pct,1
-169,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",-8.24,T4,scenario=lagos_bandB; factor=grid_band; level=Band C,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
-170,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",33.37,T4,scenario=abuja_survey; factor=grid_band; level=Band C,mpc_f_saving_vs_rb_lf_pct,1
-171,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",29.63,T4,scenario=abuja_survey; factor=grid_band; level=Band C,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
-172,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",26.96,T4,scenario=lagos_bandB; factor=outage_length; level=x0.5,mpc_f_saving_vs_rb_lf_pct,1
-173,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",21.22,T4,scenario=lagos_bandB; factor=outage_length; level=x0.5,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
-174,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",31.98,T4,scenario=abuja_survey; factor=outage_length; level=x0.5,mpc_f_saving_vs_rb_lf_pct,1
-175,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",30.45,T4,scenario=abuja_survey; factor=outage_length; level=x0.5,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
-176,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",21.80,T4,scenario=lagos_bandB; factor=outage_length; level=x2,mpc_f_saving_vs_rb_lf_pct,1
-177,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",9.21,T4,scenario=lagos_bandB; factor=outage_length; level=x2,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
-178,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",55.63,T4,scenario=abuja_survey; factor=outage_length; level=x2,mpc_f_saving_vs_rb_lf_pct,1
-179,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",47.24,T4,scenario=abuja_survey; factor=outage_length; level=x2,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
-180,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",1.0,T4,scenario=lagos_bandB; factor=evening_factor; level=1.0,level,1
-181,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",19.87,T4,scenario=lagos_bandB; factor=evening_factor; level=1.0,mpc_f_saving_vs_rb_lf_pct,1
-182,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",7.93,T4,scenario=lagos_bandB; factor=evening_factor; level=1.0,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
-183,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",44.89,T4,scenario=abuja_survey; factor=evening_factor; level=1.0,mpc_f_saving_vs_rb_lf_pct,1
-184,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",34.67,T4,scenario=abuja_survey; factor=evening_factor; level=1.0,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
-185,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",2.0,T4,scenario=lagos_bandB; factor=evening_factor; level=2.0,level,1
-186,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",23.69,T4,scenario=lagos_bandB; factor=evening_factor; level=2.0,mpc_f_saving_vs_rb_lf_pct,1
-187,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",13.77,T4,scenario=lagos_bandB; factor=evening_factor; level=2.0,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
-188,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",52.04,T4,scenario=abuja_survey; factor=evening_factor; level=2.0,mpc_f_saving_vs_rb_lf_pct,1
-189,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",42.70,T4,scenario=abuja_survey; factor=evening_factor; level=2.0,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
-190,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",1.2,T4,scenario=lagos_bandB; factor=fridge_use_factor; level=1.2,level,1
-191,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",35.74,T4,scenario=lagos_bandB; factor=fridge_use_factor; level=1.2,mpc_f_saving_vs_rb_lf_pct,1
-192,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",32.85,T4,scenario=lagos_bandB; factor=fridge_use_factor; level=1.2,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
-193,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",38.41,T4,scenario=abuja_survey; factor=fridge_use_factor; level=1.2,mpc_f_saving_vs_rb_lf_pct,1
-194,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",34.70,T4,scenario=abuja_survey; factor=fridge_use_factor; level=1.2,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
-195,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",1.8,T4,scenario=lagos_bandB; factor=fridge_use_factor; level=1.8,level,1
-196,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",10.01,T4,scenario=lagos_bandB; factor=fridge_use_factor; level=1.8,mpc_f_saving_vs_rb_lf_pct,1
-197,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",-5.27,T4,scenario=lagos_bandB; factor=fridge_use_factor; level=1.8,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
-198,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",38.53,T4,scenario=abuja_survey; factor=fridge_use_factor; level=1.8,mpc_f_saving_vs_rb_lf_pct,1
-199,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",27.94,T4,scenario=abuja_survey; factor=fridge_use_factor; level=1.8,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
-200,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",2.56 kWh,T4,scenario=lagos_bandB; factor=battery; level=2.56 kWh,level,1
-201,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",17.03,T4,scenario=lagos_bandB; factor=battery; level=2.56 kWh,mpc_f_saving_vs_rb_lf_pct,1
-202,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",3.81,T4,scenario=lagos_bandB; factor=battery; level=2.56 kWh,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
-203,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",71.76,T4,scenario=abuja_survey; factor=battery; level=2.56 kWh,mpc_f_saving_vs_rb_lf_pct,1
-204,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",64.83,T4,scenario=abuja_survey; factor=battery; level=2.56 kWh,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
-205,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",10.24 kWh,T4,scenario=lagos_bandB; factor=battery; level=10.24 kWh,level,1
-206,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",35.57,T4,scenario=lagos_bandB; factor=battery; level=10.24 kWh,mpc_f_saving_vs_rb_lf_pct,1
-207,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",35.57,T4,scenario=lagos_bandB; factor=battery; level=10.24 kWh,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
-208,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",43.08,T4,scenario=abuja_survey; factor=battery; level=10.24 kWh,mpc_f_saving_vs_rb_lf_pct,1
-209,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",42.89,T4,scenario=abuja_survey; factor=battery; level=10.24 kWh,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
-210,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",1.1 kWp,T4,scenario=lagos_bandB; factor=pv; level=1.1 kWp,level,1
-211,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",-40.26,T4,scenario=lagos_bandB; factor=pv; level=1.1 kWp,mpc_f_saving_vs_rb_lf_pct,1
-212,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",-78.89,T4,scenario=lagos_bandB; factor=pv; level=1.1 kWp,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
-213,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",27.34,T4,scenario=abuja_survey; factor=pv; level=1.1 kWp,mpc_f_saving_vs_rb_lf_pct,1
-214,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",12.72,T4,scenario=abuja_survey; factor=pv; level=1.1 kWp,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
-215,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",3.3 kWp,T4,scenario=lagos_bandB; factor=pv; level=3.3 kWp,level,1
-216,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",37.39,T4,scenario=lagos_bandB; factor=pv; level=3.3 kWp,mpc_f_saving_vs_rb_lf_pct,1
-217,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",30.77,T4,scenario=lagos_bandB; factor=pv; level=3.3 kWp,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
-218,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",45.72,T4,scenario=abuja_survey; factor=pv; level=3.3 kWp,mpc_f_saving_vs_rb_lf_pct,1
-219,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",38.94,T4,scenario=abuja_survey; factor=pv; level=3.3 kWp,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
-220,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",actual + noise 0 %,T4,scenario=lagos_bandB; factor=forecast_quality; level=actual + noise 0 %,level,1
-221,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",31.65,T4,scenario=lagos_bandB; factor=forecast_quality; level=actual + noise 0 %,mpc_f_saving_vs_rb_lf_pct,1
-222,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",25.60,T4,scenario=lagos_bandB; factor=forecast_quality; level=actual + noise 0 %,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
-223,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",46.47,T4,scenario=abuja_survey; factor=forecast_quality; level=actual + noise 0 %,mpc_f_saving_vs_rb_lf_pct,1
-224,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",36.53,T4,scenario=abuja_survey; factor=forecast_quality; level=actual + noise 0 %,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
-225,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",actual + noise 20 %,T4,scenario=lagos_bandB; factor=forecast_quality; level=actual + noise 20 %,level,1
-226,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",24.76,T4,scenario=lagos_bandB; factor=forecast_quality; level=actual + noise 20 %,mpc_f_saving_vs_rb_lf_pct,1
-227,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",19.13,T4,scenario=lagos_bandB; factor=forecast_quality; level=actual + noise 20 %,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
-228,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",41.16,T4,scenario=abuja_survey; factor=forecast_quality; level=actual + noise 20 %,mpc_f_saving_vs_rb_lf_pct,1
-229,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",31.67,T4,scenario=abuja_survey; factor=forecast_quality; level=actual + noise 20 %,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
-230,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",34.49,T4,"scenario=lagos_bandB; factor=forecast_quality; level=perfect PV, load and grid",mpc_f_saving_vs_rb_lf_pct,1
-231,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",33.68,T4,"scenario=lagos_bandB; factor=forecast_quality; level=perfect PV, load and grid",mpc_f_saving_vs_rb_lf_with_penalties_pct,1
-232,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",20.99,T4,"scenario=abuja_survey; factor=forecast_quality; level=perfect PV, load and grid",mpc_f_saving_vs_rb_lf_pct,1
-233,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",5.30,T4,"scenario=abuja_survey; factor=forecast_quality; level=perfect PV, load and grid",mpc_f_saving_vs_rb_lf_with_penalties_pct,1
-234,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",31.69,T4,scenario=lagos_bandB; factor=outage_model_mismatch; level=outage_length_x2,mpc_f_saving_vs_rb_lf_pct,1
-235,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",23.60,T4,scenario=lagos_bandB; factor=outage_model_mismatch; level=outage_length_x2,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
-236,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",72.86,T4,scenario=abuja_survey; factor=outage_model_mismatch; level=outage_length_x2,mpc_f_saving_vs_rb_lf_pct,1
-237,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",67.37,T4,scenario=abuja_survey; factor=outage_model_mismatch; level=outage_length_x2,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
-238,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",71,T4,,count(mpc_f_saving_vs_rb_lf_pct),71
-239,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",-40.26,T4,,min(mpc_f_saving_vs_rb_lf_pct),71
-240,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",72.86,T4,,max(mpc_f_saving_vs_rb_lf_pct),71
-241,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",0,T4,,max(mpc_f_unmet_critical_kwh),71
-242,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",0,T4,,sum(mpc_f_solver_fallbacks),71
-243,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",58,T4,scenario=abuja_survey; factor=fuel_price; is_reference=True,rb_lf_gen_hours,1
-244,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",8,T4,scenario=lagos_bandB; factor=fuel_price; is_reference=True,mpc_f_gen_hours,1
-245,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",1.1 kWp,T4,scenario=lagos_bandB; factor=pv; level=1.1 kWp,level,1
-246,"RQ3. How well does it perform under uncertain solar, grid availability and demand?","167,379",T4,scenario=lagos_bandB; factor=pv; level=1.1 kWp,mpc_f_cost_ngn,1
-247,"RQ3. How well does it perform under uncertain solar, grid availability and demand?","119,335",T4,scenario=lagos_bandB; factor=pv; level=1.1 kWp,rb_lf_cost_ngn,1
-248,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",39,T4,scenario=lagos_bandB; factor=pv; level=1.1 kWp,mpc_f_gen_hours,1
-249,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",1,T4,scenario=lagos_bandB; factor=pv; level=1.1 kWp,rb_lf_gen_hours,1
-250,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",39.06,T4,scenario=lagos_bandB; factor=pv; level=1.1 kWp,mpc_f_shed_noncritical_kwh,1
-251,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",-8.24,T4,scenario=lagos_bandB; factor=grid_band; level=Band C,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
-252,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",1.8,T4,scenario=lagos_bandB; factor=fridge_use_factor; level=1.8,level,1
-253,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",-5.27,T4,scenario=lagos_bandB; factor=fridge_use_factor; level=1.8,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
-254,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",34.49,T4,"scenario=lagos_bandB; factor=forecast_quality; level=perfect PV, load and grid",mpc_f_saving_vs_rb_lf_pct,1
-255,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",22.62,T4,scenario=lagos_bandB; factor=forecast_quality; level=ML forecasts (reference),mpc_f_saving_vs_rb_lf_pct,1
-256,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",20.99,T4,"scenario=abuja_survey; factor=forecast_quality; level=perfect PV, load and grid",mpc_f_saving_vs_rb_lf_pct,1
-257,"RQ3. How well does it perform under uncertain solar, grid availability and demand?","154,663",T4,"scenario=abuja_survey; factor=forecast_quality; level=perfect PV, load and grid",mpc_f_cost_ngn,1
-258,"RQ3. How well does it perform under uncertain solar, grid availability and demand?","100,163",T4,scenario=abuja_survey; factor=forecast_quality; level=ML forecasts (reference),mpc_f_cost_ngn,1
-259,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",72.86,T4,scenario=abuja_survey; factor=outage_model_mismatch; level=outage_length_x2,mpc_f_saving_vs_rb_lf_pct,1
-260,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",55.63,T4,scenario=abuja_survey; factor=outage_model_mismatch; level=outage_length_x2,mpc_f_refitted_saving_vs_rb_lf_pct,1
-261,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?","laptop: Apple M1 Pro, 8 cores, 16 GB, macOS-26.4.1-arm64-arm-64bit-Mach-O",T5,label=laptop; scenario=abuja_survey; strategy=MPC-F,environment,1
-262,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",15.48,T5,label=laptop; strategy=MPC-F,min(decide_ms_p50),4
-263,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",15.61,T5,label=laptop; strategy=MPC-F,max(decide_ms_p50),4
-264,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",18.69,T5,label=laptop; strategy=MPC-F,min(decide_ms_p95),4
-265,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",19.50,T5,label=laptop; strategy=MPC-F,max(decide_ms_p95),4
-266,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",204.79,T5,label=laptop; strategy=MPC-F,max(decide_ms_max),4
-267,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",222.5,T5,label=laptop; strategy=MPC-F,max(max_rss_os_mb),4
-268,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?","1,443.2",T5,label=laptop; strategy=MPC-F,min(model_files_kb),4
-269,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?","1,793.2",T5,label=laptop; strategy=MPC-F,max(model_files_kb),4
-270,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",1003,T5,label=laptop; scenario=abuja_survey; strategy=MPC-F,controller_code_lines,1
-271,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",11.82,T5,label=laptop; strategy=MPC-PF,min(decide_ms_p50),4
-272,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",12.20,T5,label=laptop; strategy=MPC-PF,max(decide_ms_p50),4
-273,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",14.99,T5,label=laptop; strategy=MPC-PF,min(decide_ms_p95),4
-274,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",16.45,T5,label=laptop; strategy=MPC-PF,max(decide_ms_p95),4
-275,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",140.92,T5,label=laptop; strategy=MPC-PF,max(decide_ms_max),4
-276,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",241.8,T5,label=laptop; strategy=MPC-PF,max(max_rss_os_mb),4
-277,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",687,T5,label=laptop; scenario=abuja_survey; strategy=MPC-PF,controller_code_lines,1
-278,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",0.0008,T5,label=laptop; strategy=RB-LF,max(decide_ms_p50),4
-279,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",0.0008,T5,label=laptop; strategy=RB-LF,max(decide_ms_p95),4
-280,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",0.0460,T5,label=laptop; strategy=RB-LF,max(decide_ms_max),4
-281,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",224.2,T5,label=laptop; strategy=RB-LF,max(max_rss_os_mb),4
-282,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",342,T5,label=laptop; scenario=abuja_survey; strategy=RB-LF,controller_code_lines,1
-283,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",6.32,T5,label=laptop; strategy=MPC-F,min(forecast_ms_p50),4
-284,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",6.47,T5,label=laptop; strategy=MPC-F,max(forecast_ms_p50),4
-285,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",8.73,T5,label=laptop; strategy=MPC-F,min(solve_ms_p50),4
-286,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",8.76,T5,label=laptop; strategy=MPC-F,max(solve_ms_p50),4
-287,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?","70,080",T5,label=laptop,sum(solves),16
-288,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",0,T5,label=laptop,sum(solves_not_optimal),16
-289,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",0,T5,label=laptop,sum(solves_at_time_limit),16
-290,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",0,T5,label=laptop,sum(fallbacks),16
-291,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",0.0100,T5,label=laptop,max(mip_gap_max),16
-292,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",16,T5,label=laptop; strategy=MPC-F,max(decide_ms_p50),4
-293,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",205,T5,label=laptop; strategy=MPC-F,max(decide_ms_max),4
-294,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",241.8,T5,label=laptop,max(max_rss_os_mb),16
-295,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",214.35,T3,scenario=lagos_bandA; strategy=MPC-F,battery_efc,1
-296,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",49.76,T3,scenario=lagos_bandA; strategy=RB-LF,battery_efc,1
-297,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?","43,620",T3,scenario=lagos_bandA; strategy=MPC-F,cost_wear_ngn,1
-298,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?","10,127",T3,scenario=lagos_bandA; strategy=RB-LF,cost_wear_ngn,1
-299,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",6000,T1,parameter=Cycle life (90 % DoD),value,1
-300,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",19.73,T3,strategy=MPC-F,max(shed_noncritical_kwh),4
-301,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",0,T3,,max(unmet_critical_kwh),16
-302,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",126.46,T3,scenario=abuja_survey; strategy=RB-LF,co2_kg,1
-303,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",43.46,T3,scenario=abuja_survey; strategy=MPC-F,co2_kg,1
-304,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",12.20,T5,label=laptop; strategy=MPC-PF,max(decide_ms_p50),4
-305,Surprises and caveats,2.56 kWh,T4,scenario=abuja_survey; factor=battery; level=2.56 kWh,level,1
-306,Surprises and caveats,918,T4,scenario=abuja_survey; factor=battery; level=2.56 kWh,rb_lf_gen_hours,1
-307,Surprises and caveats,"1,471,716",T4,scenario=abuja_survey; factor=battery; level=2.56 kWh,rb_lf_cost_ngn,1
-308,Surprises and caveats,71.76,T4,scenario=abuja_survey; factor=battery; level=2.56 kWh,mpc_f_saving_vs_rb_lf_pct,1
+80,RQ2. How much can the system reduce energy cost while meeting critical demand?,0.5 / 0.95,T1,parameter=RB-SBU: back to grid / back to battery,value,1
+81,RQ2. How much can the system reduce energy cost while meeting critical demand?,1000,T1,"parameter=Value of lost load, non-critical",value,1
+82,RQ2. How much can the system reduce energy cost while meeting critical demand?,200,T1,parameter=Start cost (penalty),value,1
+83,RQ2. How much can the system reduce energy cost while meeting critical demand?,"290,259",T3,scenario=lagos_bandA; strategy=RB-LF,cost_total_ngn,1
+84,RQ2. How much can the system reduce energy cost while meeting critical demand?,"290,259",T3,scenario=lagos_bandA; strategy=RB-CC,cost_total_ngn,1
+85,RQ2. How much can the system reduce energy cost while meeting critical demand?,"182,694",T3,scenario=lagos_bandA; strategy=RB-SBU,cost_total_ngn,1
+86,RQ2. How much can the system reduce energy cost while meeting critical demand?,"118,442",T3,scenario=lagos_bandA; strategy=MPC-F,cost_total_ngn,1
+87,RQ2. How much can the system reduce energy cost while meeting critical demand?,"101,205",T3,scenario=lagos_bandA; strategy=MPC-PF,cost_total_ngn,1
+88,RQ2. How much can the system reduce energy cost while meeting critical demand?,59.19,T3,scenario=lagos_bandA; strategy=MPC-F,saving_vs_rb_lf_pct,1
+89,RQ2. How much can the system reduce energy cost while meeting critical demand?,35.17,T3,scenario=lagos_bandA; strategy=MPC-F,saving_vs_rb_sbu_pct,1
+90,RQ2. How much can the system reduce energy cost while meeting critical demand?,90.88,T3,scenario=lagos_bandA; strategy=MPC-F,pf_saving_captured_pct,1
+91,RQ2. How much can the system reduce energy cost while meeting critical demand?,"290,259",T3,scenario=lagos_bandA; strategy=RB-LF,cost_plus_penalties_ngn,1
+92,RQ2. How much can the system reduce energy cost while meeting critical demand?,"118,957",T3,scenario=lagos_bandA; strategy=MPC-F,cost_plus_penalties_ngn,1
+93,RQ2. How much can the system reduce energy cost while meeting critical demand?,0,T3,scenario=lagos_bandA,sum(unmet_critical_kwh),5
+94,RQ2. How much can the system reduce energy cost while meeting critical demand?,"102,947",T3,scenario=lagos_bandB; strategy=RB-LF,cost_total_ngn,1
+95,RQ2. How much can the system reduce energy cost while meeting critical demand?,"102,947",T3,scenario=lagos_bandB; strategy=RB-CC,cost_total_ngn,1
+96,RQ2. How much can the system reduce energy cost while meeting critical demand?,"286,279",T3,scenario=lagos_bandB; strategy=RB-SBU,cost_total_ngn,1
+97,RQ2. How much can the system reduce energy cost while meeting critical demand?,"79,663",T3,scenario=lagos_bandB; strategy=MPC-F,cost_total_ngn,1
+98,RQ2. How much can the system reduce energy cost while meeting critical demand?,"63,363",T3,scenario=lagos_bandB; strategy=MPC-PF,cost_total_ngn,1
+99,RQ2. How much can the system reduce energy cost while meeting critical demand?,22.62,T3,scenario=lagos_bandB; strategy=MPC-F,saving_vs_rb_lf_pct,1
+100,RQ2. How much can the system reduce energy cost while meeting critical demand?,72.17,T3,scenario=lagos_bandB; strategy=MPC-F,saving_vs_rb_sbu_pct,1
+101,RQ2. How much can the system reduce energy cost while meeting critical demand?,58.82,T3,scenario=lagos_bandB; strategy=MPC-F,pf_saving_captured_pct,1
+102,RQ2. How much can the system reduce energy cost while meeting critical demand?,"102,947",T3,scenario=lagos_bandB; strategy=RB-LF,cost_plus_penalties_ngn,1
+103,RQ2. How much can the system reduce energy cost while meeting critical demand?,"91,540",T3,scenario=lagos_bandB; strategy=MPC-F,cost_plus_penalties_ngn,1
+104,RQ2. How much can the system reduce energy cost while meeting critical demand?,0,T3,scenario=lagos_bandB,sum(unmet_critical_kwh),5
+105,RQ2. How much can the system reduce energy cost while meeting critical demand?,"100,519",T3,scenario=abuja_bandB; strategy=RB-LF,cost_total_ngn,1
+106,RQ2. How much can the system reduce energy cost while meeting critical demand?,"100,519",T3,scenario=abuja_bandB; strategy=RB-CC,cost_total_ngn,1
+107,RQ2. How much can the system reduce energy cost while meeting critical demand?,"171,276",T3,scenario=abuja_bandB; strategy=RB-SBU,cost_total_ngn,1
+108,RQ2. How much can the system reduce energy cost while meeting critical demand?,"66,678",T3,scenario=abuja_bandB; strategy=MPC-F,cost_total_ngn,1
+109,RQ2. How much can the system reduce energy cost while meeting critical demand?,"58,190",T3,scenario=abuja_bandB; strategy=MPC-PF,cost_total_ngn,1
+110,RQ2. How much can the system reduce energy cost while meeting critical demand?,33.67,T3,scenario=abuja_bandB; strategy=MPC-F,saving_vs_rb_lf_pct,1
+111,RQ2. How much can the system reduce energy cost while meeting critical demand?,61.07,T3,scenario=abuja_bandB; strategy=MPC-F,saving_vs_rb_sbu_pct,1
+112,RQ2. How much can the system reduce energy cost while meeting critical demand?,79.95,T3,scenario=abuja_bandB; strategy=MPC-F,pf_saving_captured_pct,1
+113,RQ2. How much can the system reduce energy cost while meeting critical demand?,"100,519",T3,scenario=abuja_bandB; strategy=RB-LF,cost_plus_penalties_ngn,1
+114,RQ2. How much can the system reduce energy cost while meeting critical demand?,"67,406",T3,scenario=abuja_bandB; strategy=MPC-F,cost_plus_penalties_ngn,1
+115,RQ2. How much can the system reduce energy cost while meeting critical demand?,0,T3,scenario=abuja_bandB,sum(unmet_critical_kwh),5
+116,RQ2. How much can the system reduce energy cost while meeting critical demand?,"195,745",T3,scenario=abuja_survey; strategy=RB-LF,cost_total_ngn,1
+117,RQ2. How much can the system reduce energy cost while meeting critical demand?,"204,698",T3,scenario=abuja_survey; strategy=RB-CC,cost_total_ngn,1
+118,RQ2. How much can the system reduce energy cost while meeting critical demand?,"1,014,047",T3,scenario=abuja_survey; strategy=RB-SBU,cost_total_ngn,1
+119,RQ2. How much can the system reduce energy cost while meeting critical demand?,"100,163",T3,scenario=abuja_survey; strategy=MPC-F,cost_total_ngn,1
+120,RQ2. How much can the system reduce energy cost while meeting critical demand?,"63,281",T3,scenario=abuja_survey; strategy=MPC-PF,cost_total_ngn,1
+121,RQ2. How much can the system reduce energy cost while meeting critical demand?,48.83,T3,scenario=abuja_survey; strategy=MPC-F,saving_vs_rb_lf_pct,1
+122,RQ2. How much can the system reduce energy cost while meeting critical demand?,90.12,T3,scenario=abuja_survey; strategy=MPC-F,saving_vs_rb_sbu_pct,1
+123,RQ2. How much can the system reduce energy cost while meeting critical demand?,72.16,T3,scenario=abuja_survey; strategy=MPC-F,pf_saving_captured_pct,1
+124,RQ2. How much can the system reduce energy cost while meeting critical demand?,"201,945",T3,scenario=abuja_survey; strategy=RB-LF,cost_plus_penalties_ngn,1
+125,RQ2. How much can the system reduce energy cost while meeting critical demand?,"122,890",T3,scenario=abuja_survey; strategy=MPC-F,cost_plus_penalties_ngn,1
+126,RQ2. How much can the system reduce energy cost while meeting critical demand?,0,T3,scenario=abuja_survey,sum(unmet_critical_kwh),5
+127,RQ2. How much can the system reduce energy cost while meeting critical demand?,22.62,T3,strategy=MPC-F,min(saving_vs_rb_lf_pct),4
+128,RQ2. How much can the system reduce energy cost while meeting critical demand?,59.19,T3,strategy=MPC-F,max(saving_vs_rb_lf_pct),4
+129,RQ2. How much can the system reduce energy cost while meeting critical demand?,35.17,T3,strategy=MPC-F,min(saving_vs_rb_sbu_pct),4
+130,RQ2. How much can the system reduce energy cost while meeting critical demand?,90.12,T3,strategy=MPC-F,max(saving_vs_rb_sbu_pct),4
+131,RQ2. How much can the system reduce energy cost while meeting critical demand?,58.82,T3,strategy=MPC-F,min(pf_saving_captured_pct),4
+132,RQ2. How much can the system reduce energy cost while meeting critical demand?,90.88,T3,strategy=MPC-F,max(pf_saving_captured_pct),4
+133,RQ2. How much can the system reduce energy cost while meeting critical demand?,0,T3,,max(unmet_critical_kwh),20
+134,RQ2. How much can the system reduce energy cost while meeting critical demand?,20,T3,,count(cost_total_ngn),20
+135,RQ2. How much can the system reduce energy cost while meeting critical demand?,59.19,T3,scenario=lagos_bandA; strategy=MPC-F,saving_vs_rb_lf_pct,1
+136,RQ2. How much can the system reduce energy cost while meeting critical demand?,48.83,T3,scenario=abuja_survey; strategy=MPC-F,saving_vs_rb_lf_pct,1
+137,RQ2. How much can the system reduce energy cost while meeting critical demand?,22.62,T3,scenario=lagos_bandB; strategy=MPC-F,saving_vs_rb_lf_pct,1
+138,RQ2. How much can the system reduce energy cost while meeting critical demand?,"1,354",T3,scenario=lagos_bandA; strategy=RB-LF,pv_curtailed_kwh,1
+139,RQ2. How much can the system reduce energy cost while meeting critical demand?,278,T3,scenario=lagos_bandA; strategy=MPC-F,pv_curtailed_kwh,1
+140,RQ2. How much can the system reduce energy cost while meeting critical demand?,0.47,T3,scenario=lagos_bandA; strategy=RB-LF,renewable_fraction,1
+141,RQ2. How much can the system reduce energy cost while meeting critical demand?,0.90,T3,scenario=lagos_bandA; strategy=MPC-F,renewable_fraction,1
+142,RQ2. How much can the system reduce energy cost while meeting critical demand?,"280,132",T3,scenario=lagos_bandA; strategy=RB-LF,cost_grid_ngn,1
+143,RQ2. How much can the system reduce energy cost while meeting critical demand?,"71,748",T3,scenario=lagos_bandA; strategy=MPC-F,cost_grid_ngn,1
+144,RQ2. How much can the system reduce energy cost while meeting critical demand?,37.06,T3,scenario=lagos_bandA; strategy=RB-SBU,saving_vs_rb_lf_pct,1
+145,RQ2. How much can the system reduce energy cost while meeting critical demand?,35.17,T3,scenario=lagos_bandA; strategy=MPC-F,saving_vs_rb_sbu_pct,1
+146,RQ2. How much can the system reduce energy cost while meeting critical demand?,"286,279",T3,scenario=lagos_bandB; strategy=RB-SBU,cost_total_ngn,1
+147,RQ2. How much can the system reduce energy cost while meeting critical demand?,"102,947",T3,scenario=lagos_bandB; strategy=RB-LF,cost_total_ngn,1
+148,RQ2. How much can the system reduce energy cost while meeting critical demand?,640,T3,scenario=abuja_survey; strategy=RB-SBU,gen_hours,1
+149,RQ2. How much can the system reduce energy cost while meeting critical demand?,58,T3,scenario=abuja_survey; strategy=RB-LF,gen_hours,1
+150,RQ2. How much can the system reduce energy cost while meeting critical demand?,147,T3,scenario=lagos_bandB; strategy=RB-SBU,gen_hours,1
+151,RQ2. How much can the system reduce energy cost while meeting critical demand?,0,T3,scenario=lagos_bandB; strategy=RB-LF,gen_hours,1
+152,RQ2. How much can the system reduce energy cost while meeting critical demand?,-18.53,T3b,scenario=lagos_bandB,max(rb_sbu_saving_vs_rb_lf_pct),10
+153,RQ2. How much can the system reduce energy cost while meeting critical demand?,-13.79,T3b,scenario=abuja_bandB,max(rb_sbu_saving_vs_rb_lf_pct),10
+154,RQ2. How much can the system reduce energy cost while meeting critical demand?,-86.80,T3b,scenario=abuja_survey,max(rb_sbu_saving_vs_rb_lf_pct),10
+155,RQ2. How much can the system reduce energy cost while meeting critical demand?,58,T3,scenario=abuja_survey; strategy=RB-LF,gen_hours,1
+156,RQ2. How much can the system reduce energy cost while meeting critical demand?,15,T3,scenario=abuja_survey; strategy=MPC-F,gen_hours,1
+157,RQ2. How much can the system reduce energy cost while meeting critical demand?,54.52,T3,scenario=abuja_survey; strategy=RB-LF,fuel_l,1
+158,RQ2. How much can the system reduce energy cost while meeting critical demand?,18.74,T3,scenario=abuja_survey; strategy=MPC-F,fuel_l,1
+159,RQ2. How much can the system reduce energy cost while meeting critical demand?,30.00,T3,scenario=abuja_survey; strategy=RB-LF,gen_avg_loading_pct,1
+160,RQ2. How much can the system reduce energy cost while meeting critical demand?,77.04,T3,scenario=abuja_survey; strategy=MPC-F,gen_avg_loading_pct,1
+161,RQ2. How much can the system reduce energy cost while meeting critical demand?,100,T3,scenario=abuja_survey; strategy=RB-LF,gen_low_load_hours_pct,1
+162,RQ2. How much can the system reduce energy cost while meeting critical demand?,0,T3,scenario=abuja_survey; strategy=MPC-F,gen_low_load_hours_pct,1
+163,RQ2. How much can the system reduce energy cost while meeting critical demand?,-4.57,T3,scenario=abuja_survey; strategy=RB-CC,saving_vs_rb_lf_pct,1
+164,RQ2. How much can the system reduce energy cost while meeting critical demand?,5.12,T1,parameter=Capacity,value,1
+165,RQ2. How much can the system reduce energy cost while meeting critical demand?,10.48,T3,scenario=lagos_bandB; strategy=MPC-F,shed_noncritical_kwh,1
+166,RQ2. How much can the system reduce energy cost while meeting critical demand?,19.73,T3,scenario=abuja_survey; strategy=MPC-F,shed_noncritical_kwh,1
+167,RQ2. How much can the system reduce energy cost while meeting critical demand?,22.62,T4,scenario=lagos_bandB; factor=fuel_price; is_reference=True,mpc_f_saving_vs_rb_lf_pct,1
+168,RQ2. How much can the system reduce energy cost while meeting critical demand?,11.08,T4,scenario=lagos_bandB; factor=fuel_price; is_reference=True,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
+169,RQ2. How much can the system reduce energy cost while meeting critical demand?,48.83,T4,scenario=abuja_survey; factor=fuel_price; is_reference=True,mpc_f_saving_vs_rb_lf_pct,1
+170,RQ2. How much can the system reduce energy cost while meeting critical demand?,39.15,T4,scenario=abuja_survey; factor=fuel_price; is_reference=True,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
+171,RQ2. How much can the system reduce energy cost while meeting critical demand?,6,T3,strategy=MPC-F,sum(gen_fallback_hours),4
+172,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",22.62,T4,scenario=lagos_bandB; factor=fuel_price; is_reference=True,mpc_f_saving_vs_rb_lf_pct,1
+173,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",11.08,T4,scenario=lagos_bandB; factor=fuel_price; is_reference=True,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
+174,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",48.83,T4,scenario=abuja_survey; factor=fuel_price; is_reference=True,mpc_f_saving_vs_rb_lf_pct,1
+175,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",39.15,T4,scenario=abuja_survey; factor=fuel_price; is_reference=True,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
+176,"RQ3. How well does it perform under uncertain solar, grid availability and demand?","NGN 1,200.00/L",T4,"scenario=lagos_bandB; factor=fuel_price; level=NGN 1,200.00/L",level,1
+177,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",26.15,T4,"scenario=lagos_bandB; factor=fuel_price; level=NGN 1,200.00/L",mpc_f_saving_vs_rb_lf_pct,1
+178,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",14.73,T4,"scenario=lagos_bandB; factor=fuel_price; level=NGN 1,200.00/L",mpc_f_saving_vs_rb_lf_with_penalties_pct,1
+179,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",25.21,T4,"scenario=abuja_survey; factor=fuel_price; level=NGN 1,200.00/L",mpc_f_saving_vs_rb_lf_pct,1
+180,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",12.62,T4,"scenario=abuja_survey; factor=fuel_price; level=NGN 1,200.00/L",mpc_f_saving_vs_rb_lf_with_penalties_pct,1
+181,"RQ3. How well does it perform under uncertain solar, grid availability and demand?","NGN 2,500.00/L",T4,"scenario=lagos_bandB; factor=fuel_price; level=NGN 2,500.00/L",level,1
+182,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",13.24,T4,"scenario=lagos_bandB; factor=fuel_price; level=NGN 2,500.00/L",mpc_f_saving_vs_rb_lf_pct,1
+183,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",1.55,T4,"scenario=lagos_bandB; factor=fuel_price; level=NGN 2,500.00/L",mpc_f_saving_vs_rb_lf_with_penalties_pct,1
+184,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",54.92,T4,"scenario=abuja_survey; factor=fuel_price; level=NGN 2,500.00/L",mpc_f_saving_vs_rb_lf_pct,1
+185,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",47.22,T4,"scenario=abuja_survey; factor=fuel_price; level=NGN 2,500.00/L",mpc_f_saving_vs_rb_lf_with_penalties_pct,1
+186,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",57.46,T4,scenario=lagos_bandB; factor=grid_band; level=Band A,mpc_f_saving_vs_rb_lf_pct,1
+187,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",56.43,T4,scenario=lagos_bandB; factor=grid_band; level=Band A,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
+188,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",65.65,T4,scenario=abuja_survey; factor=grid_band; level=Band A,mpc_f_saving_vs_rb_lf_pct,1
+189,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",65.17,T4,scenario=abuja_survey; factor=grid_band; level=Band A,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
+190,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",11.09,T4,scenario=lagos_bandB; factor=grid_band; level=Band C,mpc_f_saving_vs_rb_lf_pct,1
+191,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",-8.24,T4,scenario=lagos_bandB; factor=grid_band; level=Band C,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
+192,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",33.37,T4,scenario=abuja_survey; factor=grid_band; level=Band C,mpc_f_saving_vs_rb_lf_pct,1
+193,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",29.63,T4,scenario=abuja_survey; factor=grid_band; level=Band C,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
+194,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",26.96,T4,scenario=lagos_bandB; factor=outage_length; level=x0.5,mpc_f_saving_vs_rb_lf_pct,1
+195,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",21.22,T4,scenario=lagos_bandB; factor=outage_length; level=x0.5,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
+196,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",31.98,T4,scenario=abuja_survey; factor=outage_length; level=x0.5,mpc_f_saving_vs_rb_lf_pct,1
+197,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",30.45,T4,scenario=abuja_survey; factor=outage_length; level=x0.5,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
+198,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",21.80,T4,scenario=lagos_bandB; factor=outage_length; level=x2,mpc_f_saving_vs_rb_lf_pct,1
+199,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",9.21,T4,scenario=lagos_bandB; factor=outage_length; level=x2,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
+200,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",55.63,T4,scenario=abuja_survey; factor=outage_length; level=x2,mpc_f_saving_vs_rb_lf_pct,1
+201,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",47.24,T4,scenario=abuja_survey; factor=outage_length; level=x2,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
+202,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",1.0,T4,scenario=lagos_bandB; factor=evening_factor; level=1.0,level,1
+203,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",19.87,T4,scenario=lagos_bandB; factor=evening_factor; level=1.0,mpc_f_saving_vs_rb_lf_pct,1
+204,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",7.93,T4,scenario=lagos_bandB; factor=evening_factor; level=1.0,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
+205,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",44.89,T4,scenario=abuja_survey; factor=evening_factor; level=1.0,mpc_f_saving_vs_rb_lf_pct,1
+206,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",34.67,T4,scenario=abuja_survey; factor=evening_factor; level=1.0,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
+207,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",2.0,T4,scenario=lagos_bandB; factor=evening_factor; level=2.0,level,1
+208,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",23.69,T4,scenario=lagos_bandB; factor=evening_factor; level=2.0,mpc_f_saving_vs_rb_lf_pct,1
+209,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",13.77,T4,scenario=lagos_bandB; factor=evening_factor; level=2.0,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
+210,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",52.04,T4,scenario=abuja_survey; factor=evening_factor; level=2.0,mpc_f_saving_vs_rb_lf_pct,1
+211,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",42.70,T4,scenario=abuja_survey; factor=evening_factor; level=2.0,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
+212,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",1.2,T4,scenario=lagos_bandB; factor=fridge_use_factor; level=1.2,level,1
+213,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",35.74,T4,scenario=lagos_bandB; factor=fridge_use_factor; level=1.2,mpc_f_saving_vs_rb_lf_pct,1
+214,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",32.85,T4,scenario=lagos_bandB; factor=fridge_use_factor; level=1.2,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
+215,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",38.41,T4,scenario=abuja_survey; factor=fridge_use_factor; level=1.2,mpc_f_saving_vs_rb_lf_pct,1
+216,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",34.70,T4,scenario=abuja_survey; factor=fridge_use_factor; level=1.2,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
+217,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",1.8,T4,scenario=lagos_bandB; factor=fridge_use_factor; level=1.8,level,1
+218,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",10.01,T4,scenario=lagos_bandB; factor=fridge_use_factor; level=1.8,mpc_f_saving_vs_rb_lf_pct,1
+219,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",-5.27,T4,scenario=lagos_bandB; factor=fridge_use_factor; level=1.8,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
+220,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",38.53,T4,scenario=abuja_survey; factor=fridge_use_factor; level=1.8,mpc_f_saving_vs_rb_lf_pct,1
+221,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",27.94,T4,scenario=abuja_survey; factor=fridge_use_factor; level=1.8,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
+222,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",2.56 kWh,T4,scenario=lagos_bandB; factor=battery; level=2.56 kWh,level,1
+223,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",17.03,T4,scenario=lagos_bandB; factor=battery; level=2.56 kWh,mpc_f_saving_vs_rb_lf_pct,1
+224,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",3.81,T4,scenario=lagos_bandB; factor=battery; level=2.56 kWh,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
+225,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",71.76,T4,scenario=abuja_survey; factor=battery; level=2.56 kWh,mpc_f_saving_vs_rb_lf_pct,1
+226,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",64.83,T4,scenario=abuja_survey; factor=battery; level=2.56 kWh,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
+227,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",10.24 kWh,T4,scenario=lagos_bandB; factor=battery; level=10.24 kWh,level,1
+228,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",35.57,T4,scenario=lagos_bandB; factor=battery; level=10.24 kWh,mpc_f_saving_vs_rb_lf_pct,1
+229,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",35.57,T4,scenario=lagos_bandB; factor=battery; level=10.24 kWh,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
+230,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",43.08,T4,scenario=abuja_survey; factor=battery; level=10.24 kWh,mpc_f_saving_vs_rb_lf_pct,1
+231,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",42.89,T4,scenario=abuja_survey; factor=battery; level=10.24 kWh,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
+232,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",1.1 kWp,T4,scenario=lagos_bandB; factor=pv; level=1.1 kWp,level,1
+233,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",-40.26,T4,scenario=lagos_bandB; factor=pv; level=1.1 kWp,mpc_f_saving_vs_rb_lf_pct,1
+234,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",-78.89,T4,scenario=lagos_bandB; factor=pv; level=1.1 kWp,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
+235,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",27.34,T4,scenario=abuja_survey; factor=pv; level=1.1 kWp,mpc_f_saving_vs_rb_lf_pct,1
+236,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",12.72,T4,scenario=abuja_survey; factor=pv; level=1.1 kWp,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
+237,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",3.3 kWp,T4,scenario=lagos_bandB; factor=pv; level=3.3 kWp,level,1
+238,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",37.39,T4,scenario=lagos_bandB; factor=pv; level=3.3 kWp,mpc_f_saving_vs_rb_lf_pct,1
+239,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",30.77,T4,scenario=lagos_bandB; factor=pv; level=3.3 kWp,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
+240,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",45.72,T4,scenario=abuja_survey; factor=pv; level=3.3 kWp,mpc_f_saving_vs_rb_lf_pct,1
+241,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",38.94,T4,scenario=abuja_survey; factor=pv; level=3.3 kWp,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
+242,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",actual + noise 0 %,T4,scenario=lagos_bandB; factor=forecast_quality; level=actual + noise 0 %,level,1
+243,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",31.65,T4,scenario=lagos_bandB; factor=forecast_quality; level=actual + noise 0 %,mpc_f_saving_vs_rb_lf_pct,1
+244,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",25.60,T4,scenario=lagos_bandB; factor=forecast_quality; level=actual + noise 0 %,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
+245,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",46.47,T4,scenario=abuja_survey; factor=forecast_quality; level=actual + noise 0 %,mpc_f_saving_vs_rb_lf_pct,1
+246,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",36.53,T4,scenario=abuja_survey; factor=forecast_quality; level=actual + noise 0 %,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
+247,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",actual + noise 20 %,T4,scenario=lagos_bandB; factor=forecast_quality; level=actual + noise 20 %,level,1
+248,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",24.76,T4,scenario=lagos_bandB; factor=forecast_quality; level=actual + noise 20 %,mpc_f_saving_vs_rb_lf_pct,1
+249,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",19.13,T4,scenario=lagos_bandB; factor=forecast_quality; level=actual + noise 20 %,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
+250,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",41.16,T4,scenario=abuja_survey; factor=forecast_quality; level=actual + noise 20 %,mpc_f_saving_vs_rb_lf_pct,1
+251,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",31.67,T4,scenario=abuja_survey; factor=forecast_quality; level=actual + noise 20 %,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
+252,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",34.49,T4,"scenario=lagos_bandB; factor=forecast_quality; level=perfect PV, load and grid",mpc_f_saving_vs_rb_lf_pct,1
+253,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",33.68,T4,"scenario=lagos_bandB; factor=forecast_quality; level=perfect PV, load and grid",mpc_f_saving_vs_rb_lf_with_penalties_pct,1
+254,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",20.99,T4,"scenario=abuja_survey; factor=forecast_quality; level=perfect PV, load and grid",mpc_f_saving_vs_rb_lf_pct,1
+255,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",5.30,T4,"scenario=abuja_survey; factor=forecast_quality; level=perfect PV, load and grid",mpc_f_saving_vs_rb_lf_with_penalties_pct,1
+256,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",31.69,T4,scenario=lagos_bandB; factor=outage_model_mismatch; level=outage_length_x2,mpc_f_saving_vs_rb_lf_pct,1
+257,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",23.60,T4,scenario=lagos_bandB; factor=outage_model_mismatch; level=outage_length_x2,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
+258,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",72.86,T4,scenario=abuja_survey; factor=outage_model_mismatch; level=outage_length_x2,mpc_f_saving_vs_rb_lf_pct,1
+259,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",67.37,T4,scenario=abuja_survey; factor=outage_model_mismatch; level=outage_length_x2,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
+260,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",71,T4,,count(mpc_f_saving_vs_rb_lf_pct),71
+261,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",-40.26,T4,,min(mpc_f_saving_vs_rb_lf_pct),71
+262,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",72.86,T4,,max(mpc_f_saving_vs_rb_lf_pct),71
+263,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",0,T4,,max(mpc_f_unmet_critical_kwh),71
+264,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",0,T4,,sum(mpc_f_solver_fallbacks),71
+265,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",58,T4,scenario=abuja_survey; factor=fuel_price; is_reference=True,rb_lf_gen_hours,1
+266,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",8,T4,scenario=lagos_bandB; factor=fuel_price; is_reference=True,mpc_f_gen_hours,1
+267,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",1.1 kWp,T4,scenario=lagos_bandB; factor=pv; level=1.1 kWp,level,1
+268,"RQ3. How well does it perform under uncertain solar, grid availability and demand?","167,379",T4,scenario=lagos_bandB; factor=pv; level=1.1 kWp,mpc_f_cost_ngn,1
+269,"RQ3. How well does it perform under uncertain solar, grid availability and demand?","119,335",T4,scenario=lagos_bandB; factor=pv; level=1.1 kWp,rb_lf_cost_ngn,1
+270,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",39,T4,scenario=lagos_bandB; factor=pv; level=1.1 kWp,mpc_f_gen_hours,1
+271,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",1,T4,scenario=lagos_bandB; factor=pv; level=1.1 kWp,rb_lf_gen_hours,1
+272,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",39.06,T4,scenario=lagos_bandB; factor=pv; level=1.1 kWp,mpc_f_shed_noncritical_kwh,1
+273,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",-8.24,T4,scenario=lagos_bandB; factor=grid_band; level=Band C,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
+274,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",1.8,T4,scenario=lagos_bandB; factor=fridge_use_factor; level=1.8,level,1
+275,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",-5.27,T4,scenario=lagos_bandB; factor=fridge_use_factor; level=1.8,mpc_f_saving_vs_rb_lf_with_penalties_pct,1
+276,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",34.49,T4,"scenario=lagos_bandB; factor=forecast_quality; level=perfect PV, load and grid",mpc_f_saving_vs_rb_lf_pct,1
+277,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",22.62,T4,scenario=lagos_bandB; factor=forecast_quality; level=ML forecasts (reference),mpc_f_saving_vs_rb_lf_pct,1
+278,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",20.99,T4,"scenario=abuja_survey; factor=forecast_quality; level=perfect PV, load and grid",mpc_f_saving_vs_rb_lf_pct,1
+279,"RQ3. How well does it perform under uncertain solar, grid availability and demand?","154,663",T4,"scenario=abuja_survey; factor=forecast_quality; level=perfect PV, load and grid",mpc_f_cost_ngn,1
+280,"RQ3. How well does it perform under uncertain solar, grid availability and demand?","100,163",T4,scenario=abuja_survey; factor=forecast_quality; level=ML forecasts (reference),mpc_f_cost_ngn,1
+281,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",72.86,T4,scenario=abuja_survey; factor=outage_model_mismatch; level=outage_length_x2,mpc_f_saving_vs_rb_lf_pct,1
+282,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",55.63,T4,scenario=abuja_survey; factor=outage_model_mismatch; level=outage_length_x2,mpc_f_refitted_saving_vs_rb_lf_pct,1
+283,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",22.59,T4,,min(mpc_f_saving_vs_rb_sbu_pct),71
+284,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",93.76,T4,,max(mpc_f_saving_vs_rb_sbu_pct),71
+285,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",1.1 kWp,T4,scenario=lagos_bandB; factor=pv; level=1.1 kWp,level,1
+286,"RQ3. How well does it perform under uncertain solar, grid availability and demand?","208,610",T4,scenario=lagos_bandB; factor=grid_band; level=Band A,rb_sbu_cost_ngn,1
+287,"RQ3. How well does it perform under uncertain solar, grid availability and demand?","287,829",T4,scenario=lagos_bandB; factor=grid_band; level=Band A,rb_lf_cost_ngn,1
+288,"RQ3. How well does it perform under uncertain solar, grid availability and demand?",10.24 kWh,T4,scenario=lagos_bandB; factor=battery; level=10.24 kWh,level,1
+289,"RQ3. How well does it perform under uncertain solar, grid availability and demand?","85,824",T4,scenario=lagos_bandB; factor=battery; level=10.24 kWh,rb_sbu_cost_ngn,1
+290,"RQ3. How well does it perform under uncertain solar, grid availability and demand?","103,115",T4,scenario=lagos_bandB; factor=battery; level=10.24 kWh,rb_lf_cost_ngn,1
+291,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?","laptop: Apple M1 Pro, 8 cores, 16 GB, macOS-26.4.1-arm64-arm-64bit-Mach-O",T5,label=laptop; scenario=abuja_survey; strategy=MPC-F,environment,1
+292,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",15.36,T5,label=laptop; strategy=MPC-F,min(decide_ms_p50),4
+293,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",16.57,T5,label=laptop; strategy=MPC-F,max(decide_ms_p50),4
+294,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",18.98,T5,label=laptop; strategy=MPC-F,min(decide_ms_p95),4
+295,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",32.56,T5,label=laptop; strategy=MPC-F,max(decide_ms_p95),4
+296,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",177.61,T5,label=laptop; strategy=MPC-F,max(decide_ms_max),4
+297,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",250.0,T5,label=laptop; strategy=MPC-F,max(max_rss_os_mb),4
+298,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?","1,443.2",T5,label=laptop; strategy=MPC-F,min(model_files_kb),4
+299,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?","1,793.2",T5,label=laptop; strategy=MPC-F,max(model_files_kb),4
+300,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?","1,059",T5,label=laptop; scenario=abuja_survey; strategy=MPC-F,controller_code_lines,1
+301,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",11.79,T5,label=laptop; strategy=MPC-PF,min(decide_ms_p50),4
+302,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",12.62,T5,label=laptop; strategy=MPC-PF,max(decide_ms_p50),4
+303,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",14.88,T5,label=laptop; strategy=MPC-PF,min(decide_ms_p95),4
+304,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",25.55,T5,label=laptop; strategy=MPC-PF,max(decide_ms_p95),4
+305,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",143.11,T5,label=laptop; strategy=MPC-PF,max(decide_ms_max),4
+306,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",263.5,T5,label=laptop; strategy=MPC-PF,max(max_rss_os_mb),4
+307,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",743,T5,label=laptop; scenario=abuja_survey; strategy=MPC-PF,controller_code_lines,1
+308,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",0.0008,T5,label=laptop; strategy=RB-LF,max(decide_ms_p50),4
+309,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",0.0009,T5,label=laptop; strategy=RB-LF,max(decide_ms_p95),4
+310,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",4.0439,T5,label=laptop; strategy=RB-LF,max(decide_ms_max),4
+311,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",250.3,T5,label=laptop; strategy=RB-LF,max(max_rss_os_mb),4
+312,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",398,T5,label=laptop; scenario=abuja_survey; strategy=RB-LF,controller_code_lines,1
+313,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",0.0009,T5,label=laptop; strategy=RB-SBU,max(decide_ms_p50),4
+314,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",0.0012,T5,label=laptop; strategy=RB-SBU,max(decide_ms_p95),4
+315,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",0.0446,T5,label=laptop; strategy=RB-SBU,max(decide_ms_max),4
+316,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",250.1,T5,label=laptop; strategy=RB-SBU,max(max_rss_os_mb),4
+317,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",398,T5,label=laptop; scenario=abuja_survey; strategy=RB-SBU,controller_code_lines,1
+318,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",6.56,T5,label=laptop; strategy=MPC-F,min(forecast_ms_p50),4
+319,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",7.18,T5,label=laptop; strategy=MPC-F,max(forecast_ms_p50),4
+320,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",8.57,T5,label=laptop; strategy=MPC-F,min(solve_ms_p50),4
+321,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",9.06,T5,label=laptop; strategy=MPC-F,max(solve_ms_p50),4
+322,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?","70,080",T5,label=laptop,sum(solves),20
+323,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",0,T5,label=laptop,sum(solves_not_optimal),20
+324,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",0,T5,label=laptop,sum(solves_at_time_limit),20
+325,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",0,T5,label=laptop,sum(fallbacks),20
+326,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",0.0100,T5,label=laptop,max(mip_gap_max),20
+327,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",17,T5,label=laptop; strategy=MPC-F,max(decide_ms_p50),4
+328,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",178,T5,label=laptop; strategy=MPC-F,max(decide_ms_max),4
+329,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",263.5,T5,label=laptop,max(max_rss_os_mb),20
+330,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",250.3,T5,label=laptop; strategy=RB-LF,max(max_rss_os_mb),4
+331,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",214.35,T3,scenario=lagos_bandA; strategy=MPC-F,battery_efc,1
+332,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",49.76,T3,scenario=lagos_bandA; strategy=RB-LF,battery_efc,1
+333,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?","43,620",T3,scenario=lagos_bandA; strategy=MPC-F,cost_wear_ngn,1
+334,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?","10,127",T3,scenario=lagos_bandA; strategy=RB-LF,cost_wear_ngn,1
+335,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",6000,T1,parameter=Cycle life (90 % DoD),value,1
+336,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",19.73,T3,strategy=MPC-F,max(shed_noncritical_kwh),4
+337,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",0,T3,,max(unmet_critical_kwh),20
+338,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",126.46,T3,scenario=abuja_survey; strategy=RB-LF,co2_kg,1
+339,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",43.46,T3,scenario=abuja_survey; strategy=MPC-F,co2_kg,1
+340,"RQ4. What trade-offs arise among cost, unmet load, battery wear, generator use and computation?",12.62,T5,label=laptop; strategy=MPC-PF,max(decide_ms_p50),4
+341,Surprises and caveats,2.56 kWh,T4,scenario=abuja_survey; factor=battery; level=2.56 kWh,level,1
+342,Surprises and caveats,918,T4,scenario=abuja_survey; factor=battery; level=2.56 kWh,rb_lf_gen_hours,1
+343,Surprises and caveats,"1,471,716",T4,scenario=abuja_survey; factor=battery; level=2.56 kWh,rb_lf_cost_ngn,1
+344,Surprises and caveats,71.76,T4,scenario=abuja_survey; factor=battery; level=2.56 kWh,mpc_f_saving_vs_rb_lf_pct,1

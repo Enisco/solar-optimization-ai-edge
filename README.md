@@ -35,7 +35,7 @@ ruff check . && ruff format .    # code style checks
 ```
 source .venv/bin/activate
 python -m src.run_all --list         # the 9 steps, in order
-python -m src.run_all                # everything, about 2.5 hours (leave the laptop idle)
+caffeinate -i python -m src.run_all  # everything, about 2.5 hours (Mac kept awake; leave it idle)
 python -m src.run_all --from run_mpc # start at a step
 python -m src.report_pack            # only rebuild T1, T2c, F1, environment.txt, RESULTS.md
 python -m src.check_rerun <folder>   # compare another copy's outputs with this one

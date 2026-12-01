@@ -566,3 +566,50 @@ list in the text.
    weights, generator before battery, the grid cap, hour 0 as a measurement, re-tuning
    weights per sensitivity level, VOLL sensitivity, daylight-only PV metrics, and the
    Docker run.
+
+## Milestone 9: solar-first baseline (RB-SBU) and fixes from the milestone-8 review
+
+**Your decisions (2026-12-01):**
+- Add a solar/battery-first baseline: yes.
+- Milestone-2 simulator choices: approved. These are the commanded generator serving the load before the battery, the grid import cap with grid backup, and hour 0 known exactly.
+
+**What was built**
+- **RB-SBU**, the reference inverter's own "SBU priority" mode, set as in the Growatt SPF 3500 ES manual:
+  - PV and the battery run the shop while the grid is on.
+  - The inverter switches to the grid when the battery falls to 50 %, and back to the battery once solar has refilled it to 95 %.
+  - The grid never charges the battery (charger setting "Only Solar"). This charger setting is an assumption; the other option is tested below.
+  - In an outage, the generator rule is the same as RB-LF's.
+  - The settings were fixed from the manual before any run, never chosen on 2025.
+- **RB-SBU runs through every step:** the main results (T3, F3), the sensitivity analysis (T4, F4) and the compute benchmark (T5, F5). The MPC results did not change.
+- **T3b:** RB-SBU at 10 inverter settings on 2024 only: five back-to-grid points (20-90 %), each with both charger settings.
+
+**What came out**
+- **Lagos Band A (dear grid):** RB-SBU is 37 % cheaper than RB-LF, but MPC-F is still 35 % cheaper than RB-SBU.
+- **Band B and abuja_survey:** RB-SBU is the *most expensive* strategy. It runs the battery down to 50 % before outages, so the generator has to run:
+  - 640 h a year in abuja_survey, against 58 h for RB-LF;
+  - 147 h in lagos_bandB, against 0 h for RB-LF.
+- **The settings don't explain it:** at none of the 10 settings tried on 2024 is RB-SBU cheaper than RB-LF in the Band B scenarios.
+- **Sensitivity:** MPC-F is cheaper than RB-SBU in every sensitivity row (by 22.6-93.8 %), including the 1.1 kWp case where it loses to RB-LF.
+
+What this means for your thesis: the examiner's likely question, "wouldn't the inverter's solar-first mode do the same?", now has an answer. It helps only when grid power is dear, and even then MPC-F saves another third. Using the battery for solar *and* keeping it full before outages needs to know what is coming.
+
+**Fixes from the independent review of milestone 8** (no simulation results were wrong):
+1. **The one solver difference in the clean-clone rerun was explained wrongly.** The real cause: the laptop went to sleep mid-run, and the solver's 10-second clock kept counting while the laptop slept. The macOS power log confirms it.
+   - METHODS 10.6 is corrected.
+   - Long runs should now be started with `caffeinate -i` (README; `run_all` reminds you).
+   - In the new run, all 70,080 benchmark solves were optimal.
+2. **Corrected wording in RESULTS:**
+   - RQ1 finding 4 now says the outage test only covers mismatches of the same synthetic kind.
+   - RQ3 finding 4 is limited to outages twice as long.
+   - RQ4 finding 4 now says the MPC-F/MPC-PF gap comes from information, horizon and settings, not computing power.
+3. **Every worded claim in RESULTS.md is now checked by code**, for example "cheaper than all three rules" and "no rule sheds any load". If a future rerun breaks one, `report_pack` stops and says which.
+4. **T1 additions:** T1 now lists the rule thresholds, the RB-SBU settings, each scenario's grid hours and tariff band, and the MPC-PF settings.
+5. **Smaller fixes:** clearer error messages, a stricter rerun comparison, and stale numbers in METHODS removed.
+
+**Things that need your attention**
+1. **Per-scenario MPC settings:** see my answer in chat. I kept them per scenario.
+2. **The Docker run is still not done.** It is optional; see the chat explanation.
+3. **The figures changed:**
+   - F3 now cuts the one very tall bar (RB-SBU in abuja_survey, NGN 1,014k) and writes its value on it.
+   - F5 uses a log scale for cost.
+   - Check both look right to you.

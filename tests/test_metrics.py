@@ -67,12 +67,14 @@ def test_savings_against_references():
     rows = [
         {"scenario": "s", "strategy": "RB-LF", "cost_total_ngn": 200.0},
         {"scenario": "s", "strategy": "RB-CC", "cost_total_ngn": 250.0},
+        {"scenario": "s", "strategy": "RB-SBU", "cost_total_ngn": 300.0},
         {"scenario": "s", "strategy": "MPC-F", "cost_total_ngn": 150.0},
         {"scenario": "s", "strategy": "MPC-PF", "cost_total_ngn": 100.0},
     ]
     t = add_savings(metrics_table(rows))
     assert t.loc[("s", "MPC-F"), "saving_vs_rb_lf_pct"] == pytest.approx(25.0)
     assert t.loc[("s", "MPC-F"), "saving_vs_rb_cc_pct"] == pytest.approx(40.0)
+    assert t.loc[("s", "MPC-F"), "saving_vs_rb_sbu_pct"] == pytest.approx(50.0)
     assert t.loc[("s", "MPC-F"), "pf_saving_captured_pct"] == pytest.approx(50.0)
     assert saving_pct(90, 100) == pytest.approx(10.0)
 

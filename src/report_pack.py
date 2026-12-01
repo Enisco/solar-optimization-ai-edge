@@ -52,6 +52,12 @@ def show(value):
     return str(value)
 
 
+SCENARIO_SOURCE = {
+    "abuja_survey": "PeopleSuN FCT median grid hours (brief s.4); billed at Band B "
+    "(student decision)",
+}
+
+
 def t1_rows():
     """(group, parameter, value, unit, source) for every key parameter of the study.
 
@@ -296,6 +302,28 @@ def t1_rows():
                      [w["reserve_penalty_ngn_per_kwh"], w["reserve_hours"],
                       w["terminal_factor"]], "NGN/kWh/h / h / x tariff",
                      "Chosen on 2024 (src/tune_mpc.py)"))  # fmt: skip
+        rows.append(("MPC", f"{scenario}: MPC-PF terminal factor",
+                     by_strategy["MPC-PF"]["terminal_factor"], "x tariff",
+                     "Chosen on 2024 (src/tune_mpc.py)"))  # fmt: skip
+    for scenario, sc in config.SCENARIOS.items():
+        source = SCENARIO_SOURCE.get(scenario, "NERC band minimum hours (brief s.4)")
+        rows.append(("Scenarios", f"{scenario}: grid hours per day / mean outage / tariff band",
+                     [sc["target_hours"], sc["mean_outage_h"], sc["band"]], "h / h / -",
+                     source))  # fmt: skip
+    r, s = config.RULES, config.SBU
+    rows += [
+        ("Rules", "RB-LF/RB-CC: grid charges battery to", r["grid_charge_target_soc"], "SOC",
+         "ASSUMPTION (brief s.6.2, installer grid-first setting)"),
+        ("Rules", "Generator start (all rules, grid off)", r["gen_start_soc"], "SOC",
+         "ASSUMPTION (brief s.6.2)"),
+        ("Rules", "RB-CC: generator stops at", r["cc_stop_soc"], "SOC",
+         "ASSUMPTION (brief s.6.2)"),
+        ("Rules", "RB-SBU: back to grid / back to battery",
+         [s["back_to_grid_soc"], s["back_to_battery_soc"]], "SOC",
+         "Growatt SPF 3500/5000 ES manual, programs 12/13 (Li defaults)"),
+        ("Rules", "RB-SBU: grid charges battery", "no", "",
+         "ASSUMPTION (program 14 = Only Solar)"),
+    ]  # fmt: skip
     rows.append(("Simulator", "Energy balance tolerance per hour",
                  config.SIMULATION["balance_tolerance_kwh"], "kWh", "Brief s.6.1"))  # fmt: skip
     return rows
@@ -339,7 +367,8 @@ def environment_text():
                             text=True, check=True).stdout  # fmt: skip
     memory_gb = psutil.virtual_memory().total / 1024**3
     lines = [
-        "Environment of the simulation runs (written by python -m src.report_pack)",
+        "Environment of the project's virtual environment, recorded by python -m"
+        " src.report_pack (the simulations ran on this machine and venv)",
         f"Python: {platform.python_version()} ({platform.python_implementation()})",
         f"OS: {platform.platform()}",
         f"CPU: {cpu_name()}, {platform.machine()}, {psutil.cpu_count()} logical cores",
@@ -385,8 +414,13 @@ def resolve(tables, spec):
     match the filters; without one, exactly one row must match.
     """
     table_id, filters, column, fmt = parse_placeholder(spec)
-    table = tables[table_id]
-    rows = table
+    if table_id not in tables:
+        raise ValueError(f"no table {table_id} in {config.TABLES_DIR}: {{{{{spec}}}}}")
+    rows = tables[table_id]
+    wanted = [k for k in filters] + [re.sub(r"^\w+\((\w+)\)$", r"\1", column)]
+    missing = [c for c in wanted if c not in rows.columns]
+    if missing:
+        raise ValueError(f"table {table_id} has no column {missing}: {{{{{spec}}}}}")
     for key, value in filters.items():
         rows = rows[rows[key] == value]
     match = re.fullmatch(r"(\w+)\((\w+)\)", column)
@@ -401,6 +435,8 @@ def resolve(tables, spec):
             raise ValueError(f"{len(rows)} rows match {{{{{spec}}}}}, expected 1")
         value, col = rows[column].iloc[0], column
         if fmt:
+            if value == "":
+                raise ValueError(f"empty cell for {{{{{spec}}}}}")
             value = float(value)
     text = format(value, fmt) if fmt else str(value)
     source = {"table": table_id, "rows": "; ".join(f"{k}={v}" for k, v in filters.items()),
@@ -430,7 +466,108 @@ def render(template, tables):
             return text
 
         out.append(PLACEHOLDER.sub(fill, line))
-    return "\n".join(out) + "\n", pd.DataFrame(sources)
+    markdown = "\n".join(out) + "\n"
+    if "{{" in markdown or "}}" in markdown:
+        raise ValueError("a placeholder was not filled (split over two lines?)")
+    return markdown, pd.DataFrame(sources)
+
+
+# ---------------------------------------------------------------------------
+# The worded claims of RESULTS.md, checked against the tables
+# ---------------------------------------------------------------------------
+def numeric(table):
+    """A pack table (read as text) with every column that holds numbers made numeric."""
+    out = table.copy()
+    for col in out.columns:
+        converted = pd.to_numeric(out[col].replace("", None), errors="coerce")
+        if converted.notna().sum() == (out[col] != "").sum():
+            out[col] = converted
+    return out
+
+
+def claims(tables):
+    """(claim, holds?) for every statement in RESULTS_template.md that is words, not a
+    filled-in number. If a rerun changes the results, a claim may stop holding: then
+    report_pack stops and the template text must be revised."""
+    t3, t3b, t4, t5 = (numeric(tables[k]) for k in ("T3", "T3b", "T4", "T5"))
+    rules = t3["strategy"].str.startswith("RB-")
+    grid_first = t3["strategy"].isin(["RB-LF", "RB-CC"])
+    mpc_f = t3[t3["strategy"] == "MPC-F"].set_index("scenario")
+    sbu = t3[t3["strategy"] == "RB-SBU"].set_index("scenario")
+    others = [s for s in config.SCENARIOS if s != "lagos_bandA"]
+    by_cost = t3.pivot(index="scenario", columns="strategy", values="cost_total_ngn")
+    t4_ref = t4[t4["is_reference"] == "True"].drop_duplicates("scenario").set_index("scenario")
+
+    def t4_level(scenario, factor, level, column="mpc_f_saving_vs_rb_lf_pct"):
+        rows = t4[(t4["scenario"] == scenario) & (t4["factor"] == factor)]
+        return rows[rows["level"] == level][column].iloc[0]
+
+    def ref(scenario, column="mpc_f_saving_vs_rb_lf_pct"):
+        return t4_ref.loc[scenario, column]
+
+    with_pen = t4["mpc_f_saving_vs_rb_lf_with_penalties_pct"]
+    quality = t4[t4["factor"] == "forecast_quality"]
+    survey_quality = quality[quality["scenario"] == "abuja_survey"]
+    laptop = t5[t5["label"] == "laptop"].groupby("strategy")["decide_ms_p50"].max()
+    return [
+        ("RQ2: MPC-F cheaper than all three rules in every scenario",
+         (mpc_f[["saving_vs_rb_lf_pct", "saving_vs_rb_cc_pct", "saving_vs_rb_sbu_pct"]] > 0)
+         .all().all()),
+        ("RQ2/RQ4: unmet critical load exactly 0 in every T3 run",
+         (t3["unmet_critical_kwh"] == 0).all()),
+        ("RQ3: unmet critical load exactly 0 in every MPC-F run of T4",
+         (t4["mpc_f_unmet_critical_kwh"] == 0).all()),
+        ("RQ2/RQ4: no rule sheds any load", (t3.loc[rules, "shed_noncritical_kwh"] == 0).all()),
+        ("RQ2: smallest MPC-F saving vs RB-LF in lagos_bandB",
+         mpc_f["saving_vs_rb_lf_pct"].idxmin() == "lagos_bandB"),
+        ("RQ2: grid-first rules never start the generator outside abuja_survey",
+         (t3.loc[grid_first & (t3["scenario"] != "abuja_survey"), "gen_hours"] == 0).all()),
+        ("RQ2: RB-SBU cheaper than RB-LF in lagos_bandA",
+         sbu.loc["lagos_bandA", "saving_vs_rb_lf_pct"] > 0),
+        ("RQ2: RB-SBU the most expensive strategy outside lagos_bandA",
+         all(by_cost.loc[s].idxmax() == "RB-SBU" for s in others)),
+        ("RQ2: RB-SBU never cheaper than RB-LF on 2024 in the Band B scenarios (T3b)",
+         (t3b[t3b["scenario"].isin(others)]["rb_sbu_saving_vs_rb_lf_pct"] < 0).all()),
+        ("RQ3: MPC-F dearer than RB-LF at exactly one level",
+         (t4["mpc_f_saving_vs_rb_lf_pct"] < 0).sum() == 1),
+        ("RQ3: exactly two more levels turn negative with penalties",
+         ((with_pen < 0) & (t4["mpc_f_saving_vs_rb_lf_pct"] >= 0)).sum() == 2),
+        ("RQ3: Band A, a bigger battery and more PV raise the lagos_bandB saving",
+         min(t4_level("lagos_bandB", "grid_band", "Band A"),
+             t4_level("lagos_bandB", "battery", "10.24 kWh"),
+             t4_level("lagos_bandB", "pv", "3.3 kWp")) > ref("lagos_bandB")),
+        ("RQ3: dearer petrol raises the saving in abuja_survey, lowers it in lagos_bandB",
+         t4_level("abuja_survey", "fuel_price", "NGN 2,500.00/L") > ref("abuja_survey")
+         and t4_level("lagos_bandB", "fuel_price", "NGN 2,500.00/L") < ref("lagos_bandB")),
+        ("RQ3: perfect forecast helps in lagos_bandB",
+         t4_level("lagos_bandB", "forecast_quality", "perfect PV, load and grid")
+         > ref("lagos_bandB")),
+        ("RQ3: perfect forecast gives the smallest forecast-quality saving in abuja_survey",
+         survey_quality.set_index("level")["mpc_f_saving_vs_rb_lf_pct"].idxmin()
+         == "perfect PV, load and grid"),
+        ("RQ3: outages x2 mismatch no worse than refitted in abuja_survey",
+         t4_level("abuja_survey", "outage_model_mismatch", "outage_length_x2")
+         >= t4_level("abuja_survey", "outage_model_mismatch", "outage_length_x2",
+                     "mpc_f_refitted_saving_vs_rb_lf_pct")),
+        ("RQ3: MPC-F cheaper than RB-SBU in every row of T4",
+         (t4["mpc_f_saving_vs_rb_sbu_pct"] > 0).all()),
+        ("RQ3: RB-SBU beats RB-LF only on the Band A tariff or with the 10.24 kWh battery",
+         set(map(tuple, t4[t4["rb_sbu_cost_ngn"] < t4["rb_lf_cost_ngn"]][["factor", "level"]]
+                 .drop_duplicates().to_numpy()))
+         <= {("grid_band", "Band A"), ("battery", "10.24 kWh")}),
+        ("RQ3: smallest MPC-F margin over RB-SBU with the 10.24 kWh battery in lagos_bandB",
+         t4.loc[t4["mpc_f_saving_vs_rb_sbu_pct"].idxmin(), ["scenario", "level"]].tolist()
+         == ["lagos_bandB", "10.24 kWh"]),
+        ("RQ4: MPC-PF needs no more time per decision than MPC-F",
+         laptop["MPC-PF"] <= laptop["MPC-F"]),
+    ]  # fmt: skip
+
+
+def check_claims(tables):
+    """Raise if any worded claim of RESULTS.md no longer holds."""
+    broken = [claim for claim, holds in claims(tables) if not holds]
+    if broken:
+        raise ValueError("RESULTS template claims no longer hold:\n- " + "\n- ".join(broken))
 
 
 def main():
@@ -440,7 +577,9 @@ def main():
     font = figures.set_style()
     f1 = figures.architecture_figure()
     ENVIRONMENT.write_text(environment_text())
-    markdown, sources = render(TEMPLATE.read_text(), pack_tables())
+    tables = pack_tables()
+    check_claims(tables)
+    markdown, sources = render(TEMPLATE.read_text(), tables)
     RESULTS.write_text(markdown)
     sources.index += 1  # number 1 is the first number in RESULTS.md
     sources.to_csv(SOURCES, index_label="n")
