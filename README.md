@@ -1,7 +1,27 @@
 # Edge-AI decision support for solar-battery operation in Nigerian SMEs
 
-Simulation code for the MIT 8212 seminar (Miva Open University). It runs locally only.
-All results are **simulated, not measured**.
+Small businesses in Nigeria, such as provision stores, cold-drink sellers and pharmacies,
+depend on electricity they cannot count on. Grid supply comes and goes for hours at a
+time, and the usual backup is a petrol generator, which is expensive to run since fuel
+subsidies ended. It is also noisy and polluting. For a shop with freezers, an outage
+that outlasts the backup means spoiled stock. Rooftop solar with a battery is spreading
+fast as the answer, but the hybrid inverters that run these systems follow fixed
+installer settings. They either keep the battery topped up from the grid, so free solar
+energy is wasted, or run on the battery first, so it is often half empty when the next
+outage arrives and the generator has to start.
+
+This project builds and tests a smarter controller for such a system: solar panels,
+lithium battery, grid and petrol generator. Every hour it forecasts the next 24 hours of
+sunshine, shop demand and the chance that the grid is on. It then plans the cheapest way
+to keep the shop running (model predictive control), with the freezers always protected.
+It is designed to run on a low-cost edge device next to the inverter, without a cloud
+connection. A simple owner dashboard shows the plan, the expected cost and any warnings.
+
+The controller is compared with today's standard inverter settings in four realistic
+Lagos and Abuja scenarios. The scenarios use real weather data, survey-based shop
+demand, Nigerian electricity tariff bands and petrol prices. All results come from a
+computer simulation of a full year, not from a real shop: they show what the approach
+could save, not savings that have been measured.
 
 ## 1. Set up (once)
 
@@ -81,4 +101,3 @@ python -m src.check_rerun <folder>     # compare another copy's outputs with thi
 - `data/raw/`: survey and weather inputs.
 - `data/processed/`: built inputs, not kept in git.
 - `results/`: outputs.
-- `docs/`: brief and chapters.
